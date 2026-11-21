@@ -1,3 +1,17 @@
+import type { Database } from "@/types/database";
+
+export type { Json, Database } from "@/types/database";
+export type CategoryRow = Database["public"]["Tables"]["categories"]["Row"];
+export type ProductRow = Database["public"]["Tables"]["products"]["Row"];
+export type OptionGroupRow =
+  Database["public"]["Tables"]["option_groups"]["Row"];
+export type OptionItemRow = Database["public"]["Tables"]["option_items"]["Row"];
+export type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
+export type OrderItemRow = Database["public"]["Tables"]["order_items"]["Row"];
+export type StoreSettingsRow =
+  Database["public"]["Tables"]["store_settings"]["Row"];
+export type AdminUserRow = Database["public"]["Tables"]["admin_users"]["Row"];
+
 export type Category = {
   id: string;
   name: string;
@@ -52,9 +66,8 @@ export type CartItem = {
   notes?: string;
 };
 
-export type OrderStatus =
-  "pending" | "confirmed" | "preparing" | "ready" | "delivered" | "cancelled";
-export type PaymentMethod = "cash" | "transfer" | "card";
+export type OrderStatus = Database["public"]["Enums"]["order_status"];
+export type PaymentMethod = Database["public"]["Enums"]["payment_method"];
 
 export type Order = {
   id: string;

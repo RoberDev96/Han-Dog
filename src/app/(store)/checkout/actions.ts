@@ -1,0 +1,202 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { submitOrderSchema } from "@/lib/validations/order";
+import type { Json } from "@/types/database";
+
+const createdOrderSchema = z.object({
+  id: z.string().uuid(),
+  dailyNumber: z.number().int().positive(),
+  orderDay: z.string(),
+  phone: z.string(),
+});
+
+export type SubmitOrderResult =
+  { ok: true; id: string } | { ok: false; error: string };
+
+export async function submitOrder(input: unknown): Promise<SubmitOrderResult> {
+  const parsed = submitOrderSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Revisá los datos del pedido.",
+    };
+  }
+
+  const orderInput = parsed.data;
+  if (!process.env.SUPABASE_SECRET_KEY) {
+    return {
+      ok: false,
+      error:
+        "Falta configurar SUPABASE_SECRET_KEY en .env.local. Reiniciá el servidor después de agregarla.",
+    };
+  }
+
+  const admin = createAdminClient();
+  const { data: settings, error: settingsError } = await admin
+    .from("store_settings")
+    .select("is_open, payment_cash, payment_transfer")
+    .eq("id", 1)
+    .single();
+  if (settingsError) {
+    console.error("Could not validate store settings for checkout:", settingsError);
+    return {
+      ok: false,
+      error: "No pudimos validar la disponibilidad de la tienda.",
+    };
+  }
+  if (!settings.is_open)
+    return {
+      ok: false,
+      error: "La tienda está cerrada y no puede recibir pedidos.",
+    };
+  if (
+    (orderInput.paymentMethod === "cash" && !settings.payment_cash) ||
+    (orderInput.paymentMethod === "transfer" && !settings.payment_transfer)
+  ) {
+    return {
+      ok: false,
+      error: "Ese método de pago no está disponible. Actualizá el checkout.",
+    };
+  }
+
+  const productIds = [
+    ...new Set(orderInput.items.map((item) => item.productId)),
+  ];
+  const { data: products, error: productsError } = await admin
+    .from("products")
+    .select(
+      "id, name, price, is_active, option_groups(id, name, selection_type, is_active, is_required, min_selections, max_selections, option_items(id, name, price_delta, is_active))",
+    )
+    .in("id", productIds);
+  if (productsError) {
+    console.error("Could not validate products for checkout:", productsError);
+    return {
+      ok: false,
+      error: "No pudimos validar los productos. Intentá nuevamente.",
+    };
+  }
+
+  const productById = new Map(
+    (products ?? []).map((product) => [product.id, product]),
+  );
+  const orderItems: Json[] = [];
+  let subtotal = 0;
+
+  for (const item of orderInput.items) {
+    const product = productById.get(item.productId);
+    if (!product || !product.is_active) {
+      return {
+        ok: false,
+        error: "Uno de los productos ya no está disponible. Actualizá el menú.",
+      };
+    }
+
+    const selectedIds = new Set(item.selectedOptionIds);
+    if (selectedIds.size !== item.selectedOptionIds.length) {
+      return { ok: false, error: "Hay opciones repetidas en el pedido." };
+    }
+
+    const activeGroups = product.option_groups.filter(
+      (group) => group.is_active,
+    );
+    const selectedOptionItems = activeGroups.flatMap((group) =>
+      group.option_items
+        .filter((option) => option.is_active && selectedIds.has(option.id))
+        .map((option) => ({
+          groupId: group.id,
+          groupName: group.name,
+          itemId: option.id,
+          name: option.name,
+          priceDelta: option.price_delta,
+        })),
+    );
+    if (selectedOptionItems.length !== selectedIds.size) {
+      return {
+        ok: false,
+        error: "Una de las opciones seleccionadas ya no está disponible.",
+      };
+    }
+
+    for (const group of activeGroups) {
+      const selectedCount = selectedOptionItems.filter(
+        (option) => option.groupId === group.id,
+      ).length;
+      const minimum = group.is_required
+        ? Math.max(group.min_selections, 1)
+        : group.min_selections;
+      if (selectedCount < minimum || selectedCount > group.max_selections) {
+        return { ok: false, error: `Revisá las opciones de ${group.name}.` };
+      }
+      if (group.selection_type === "single" && selectedCount > 1) {
+        return { ok: false, error: `Elegí una sola opción de ${group.name}.` };
+      }
+    }
+
+    const unitPrice =
+      product.price +
+      selectedOptionItems.reduce((sum, option) => sum + option.priceDelta, 0);
+    subtotal += unitPrice * item.quantity;
+    orderItems.push({
+      productId: product.id,
+      productName: product.name,
+      unitPrice,
+      quantity: item.quantity,
+      options: selectedOptionItems.map((option) => ({
+        groupId: option.groupId,
+        groupName: option.groupName,
+        itemId: option.itemId,
+        name: option.name,
+        priceDelta: option.priceDelta,
+      })),
+      notes: item.notes ?? "",
+    });
+  }
+
+  const { data, error } = await admin.rpc("create_order", {
+    payload: {
+      customerName: orderInput.customerName.trim(),
+      customerPhone: orderInput.customerPhone.trim(),
+      paymentMethod: orderInput.paymentMethod,
+      notes: orderInput.notes?.trim() ?? "",
+      subtotal,
+      total: subtotal,
+      items: orderItems,
+    },
+  });
+  if (error) {
+    console.error("Could not create checkout order:", error);
+    return {
+      ok: false,
+      error: "No pudimos registrar el pedido. Tu carrito sigue intacto.",
+    };
+  }
+
+  const createdOrder = createdOrderSchema.safeParse(data);
+  if (!createdOrder.success) {
+    return {
+      ok: false,
+      error:
+        "El pedido se creó, pero no pudimos recuperar la confirmación. Contactanos con tu teléfono.",
+    };
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(
+    "han_last_order",
+    JSON.stringify({
+      id: createdOrder.data.id,
+      phone: createdOrder.data.phone,
+    }),
+    {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 300,
+      path: "/",
+    },
+  );
+  return { ok: true, id: createdOrder.data.id };
+}

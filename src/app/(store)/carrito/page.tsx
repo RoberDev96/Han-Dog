@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 
 export default function CartPage() {
   const { items, updateQuantity, removeItem, total } = useCart();
+
   return (
     <main className="px-4 py-5">
       <header className="mb-5 flex items-center gap-3">
@@ -37,9 +38,9 @@ export default function CartPage() {
             {items.map((item) => (
               <article
                 key={item.uid}
-                className="flex gap-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3"
+                className="flex gap-3 rounded-2xl border border-(--line) bg-(--card) p-3"
               >
-                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--line)]">
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-(--line)">
                   <Image
                     src="https://placehold.co/160x160/ffc93c/1a1210/png?text=Han"
                     alt=""
@@ -51,7 +52,7 @@ export default function CartPage() {
                 <div className="min-w-0 flex-1">
                   <h2 className="font-extrabold">{item.name}</h2>
                   {item.selectedOptions.length > 0 && (
-                    <p className="mt-1 text-xs text-[var(--mut)]">
+                    <p className="mt-1 text-xs text-(--mut)">
                       {item.selectedOptions
                         .map((option) => option.name)
                         .join(", ")}
@@ -61,7 +62,7 @@ export default function CartPage() {
                     {formatCurrency(item.unitPrice * item.quantity)}
                   </strong>
                   <div className="mt-2 flex items-center justify-between">
-                    <div className="flex items-center rounded-lg border border-[var(--line)]">
+                    <div className="flex items-center rounded-lg border border-(--line)">
                       <button
                         onClick={() =>
                           updateQuantity(item.uid, item.quantity - 1)
@@ -87,7 +88,7 @@ export default function CartPage() {
                     <button
                       onClick={() => removeItem(item.uid)}
                       aria-label={`Eliminar ${item.name}`}
-                      className="text-[var(--red)]"
+                      className="text-(--red)"
                     >
                       <Trash2 size={17} />
                     </button>
@@ -96,7 +97,7 @@ export default function CartPage() {
               </article>
             ))}
           </div>
-          <div className="mt-6 flex items-center justify-between rounded-2xl border border-[var(--line)] px-4 py-3">
+          <div className="mt-6 flex items-center justify-between rounded-2xl border border-(--line) px-4 py-3">
             <span className="text-sm font-bold">Total</span>
             <strong className="text-xl">{formatCurrency(total())}</strong>
           </div>
