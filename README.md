@@ -1,4 +1,19 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Han Dog
+
+Interfaz fase 1 de una tienda de hot dogs con modalidad de retiro.
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev
+```
+
+Abrir `http://localhost:3000`.
+
+## Estado
+
+Esta versión incluye UI mock para storefront, carrito persistente, checkout, confirmación y dashboard administrativo. No usa backend, autenticación ni base de datos.
 
 ## Getting Started
 

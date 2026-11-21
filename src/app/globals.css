@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #fff7ec;
+  --ink: #1a1210;
+  --card: #ffffff;
+  --red: #e8372c;
+  --pink: #ff4fa3;
+  --yel: #ffc93c;
+  --mut: #7a6a62;
+  --line: #ecdfd0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #140e0c;
+    --ink: #fff3e4;
+    --card: #211715;
+    --mut: #b5a398;
+    --line: #382824;
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-dela);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding-top: env(safe-area-inset-top);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-figtree), Arial, sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.font-display {
+  font-family: var(--font-dela), Impact, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+button,
+a,
+input,
+textarea,
+select {
+  outline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pink);
+}
