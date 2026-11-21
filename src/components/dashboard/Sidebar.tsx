@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { logout } from "@/app/dashboard/actions/auth";
 
 const nav = [
   { href: "/dashboard", label: "Resumen", icon: LayoutDashboard },
@@ -21,7 +22,7 @@ const nav = [
   { href: "/dashboard/categorias", label: "Categorías", icon: Tags },
   { href: "/dashboard/ajustes", label: "Ajustes", icon: Settings },
 ];
-export function Sidebar() {
+export function Sidebar({ role }: { role: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   return (
@@ -59,34 +60,51 @@ export function Sidebar() {
           </button>
         </div>
         <nav className="mt-8 grid gap-1">
-          {nav.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold",
-                  active
-                    ? "bg-[var(--ink)] text-[var(--bg)]"
-                    : "hover:bg-[var(--line)]",
-                )}
-              >
-                <Icon size={18} />
-                {item.label}
-              </Link>
-            );
-          })}
+          {nav
+            .filter(
+              (item) => role !== "staff" || item.href === "/dashboard/pedidos",
+            )
+            .map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold",
+                    active
+                      ? "bg-[var(--ink)] text-[var(--bg)]"
+                      : "hover:bg-[var(--line)]",
+                  )}
+                >
+                  <Icon size={18} />
+                  {item.label}
+                </Link>
+              );
+            })}
         </nav>
-        <Link
-          href="/"
-          className="mt-auto flex items-center gap-3 rounded-xl border border-[var(--line)] px-3 py-3 text-sm font-bold"
-        >
-          <Store size={18} />
-          Ver tienda
-        </Link>
+        <div className="mt-auto grid gap-2">
+          <Link
+            href="/"
+            className="flex items-center gap-3 rounded-xl border border-[var(--line)] px-3 py-3 text-sm font-bold"
+          >
+            <Store size={18} />
+            Ver tienda
+          </Link>
+          <p className="px-3 text-xs font-bold uppercase text-[var(--mut)]">
+            {role}
+          </p>
+          <form action={logout}>
+            <button
+              type="submit"
+              className="w-full rounded-xl px-3 py-3 text-left text-sm font-bold hover:bg-[var(--line)]"
+            >
+              Cerrar sesión
+            </button>
+          </form>
+        </div>
       </aside>
     </>
   );

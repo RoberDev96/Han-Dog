@@ -1,18 +1,58 @@
-"use client";
 import { ShoppingBag, DollarSign, ReceiptText, Clock } from "lucide-react";
 import { Topbar } from "@/components/dashboard/Topbar";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { orders } from "@/lib/mock-data";
+import { createClient } from "@/lib/supabase/server";
+import { mapDbOrder, type OrderWithItems } from "@/lib/mappers";
 import { formatCurrency } from "@/lib/utils";
+import { orderStatuses } from "@/lib/constants";
+import { requireAdminRole } from "@/lib/supabase/permissions";
 
-export default function DashboardPage() {
+export const instant = false;
+
+export default async function DashboardPage() {
+  await requireAdminRole();
+  const supabase = await createClient();
+  const today = new Date().toISOString().slice(0, 10);
+  const [todayResult, latestResult] = await Promise.all([
+    supabase.from("orders").select("total,status").eq("order_day", today),
+    supabase
+      .from("orders")
+      .select("*, order_items(*)")
+      .order("created_at", { ascending: false })
+      .limit(5),
+  ]);
+  if (todayResult.error)
+    throw new Error(
+      `Could not load today's order metrics: ${todayResult.error.message}`,
+    );
+  if (latestResult.error)
+    throw new Error(
+      `Could not load recent orders: ${latestResult.error.message}`,
+    );
+
+  const todayOrders = todayResult.data ?? [];
+  const sales = todayOrders
+    .filter((order) => order.status !== "cancelled")
+    .reduce((sum, order) => sum + order.total, 0);
+  const validOrders = todayOrders.filter(
+    (order) => order.status !== "cancelled",
+  );
+  const pending = todayOrders.filter((order) =>
+    ["pending", "confirmed", "preparing"].includes(order.status),
+  ).length;
   const stats = [
-    ["Pedidos hoy", "3", ShoppingBag],
-    ["Ventas hoy", formatCurrency(24200), DollarSign],
-    ["Ticket promedio", formatCurrency(8067), ReceiptText],
-    ["Pedidos pendientes", "1", Clock],
+    ["Pedidos hoy", String(todayOrders.length), ShoppingBag],
+    ["Ventas hoy", formatCurrency(sales), DollarSign],
+    [
+      "Ticket promedio",
+      formatCurrency(validOrders.length ? sales / validOrders.length : 0),
+      ReceiptText,
+    ],
+    ["Pedidos pendientes", String(pending), Clock],
   ] as const;
+  const latest = (latestResult.data as OrderWithItems[]).map(mapDbOrder);
+
   return (
     <>
       <Topbar title="Resumen" />
@@ -48,10 +88,10 @@ export default function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {orders.map((order) => (
+                {latest.map((order) => (
                   <tr key={order.id} className="border-t border-[var(--line)]">
                     <td className="px-4 py-3 font-bold">
-                      #{order.orderNumber}
+                      #{String(order.orderNumber).padStart(3, "0")}
                     </td>
                     <td>{order.customerName}</td>
                     <td>
@@ -62,12 +102,21 @@ export default function DashboardPage() {
                     </td>
                     <td>{formatCurrency(order.total)}</td>
                     <td>
-                      <Badge>{order.status}</Badge>
+                      <Badge>
+                        {orderStatuses.find(
+                          (status) => status.value === order.status,
+                        )?.label ?? order.status}
+                      </Badge>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {latest.length === 0 && (
+              <p className="p-5 text-sm text-[var(--mut)]">
+                Todavía no hay pedidos.
+              </p>
+            )}
           </div>
         </Card>
       </main>
