@@ -68,12 +68,27 @@ select {
   }
 }
 
-.wizard-step {
-  animation: wizard-step-in 0.4s ease;
+@keyframes corn-dog-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scaleY(0.7);
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wizard-step {
-    animation: none;
+@keyframes corn-dog-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes corn-dog-sauce {
+  from {
+    stroke-dasharray: 120;
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dasharray: 120;
+    stroke-dashoffset: 0;
   }
 }
