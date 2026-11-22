@@ -1,51 +1,55 @@
-import { ProductList } from "@/components/store/ProductList";
-import { BottomBar } from "@/components/store/BottomBar";
+import { ProductBuilder } from "@/components/store/ProductBuilder";
 import { createClient } from "@/lib/supabase/server";
-import {
-  mapDbCategory,
-  mapDbProduct,
-  type ProductWithOptions,
-} from "@/lib/mappers";
+import { mapDbProduct, type ProductWithOptions } from "@/lib/mappers";
+import { storefrontBuilderProductId } from "@/lib/constants";
 
 export const instant = false;
 
 export default async function Home() {
   const supabase = await createClient();
-  const [categoryResult, productResult, settingsResult] = await Promise.all([
-    supabase
-      .from("categories")
-      .select("*")
-      .eq("is_active", true)
-      .order("sort_order"),
+  const [builderResult, drinksResult, settingsResult] = await Promise.all([
     supabase
       .from("products")
       .select("*, option_groups(*, option_items(*))")
+      .eq("id", storefrontBuilderProductId)
+      .eq("is_active", true)
+      .maybeSingle(),
+    supabase
+      .from("products")
+      .select("*, categories!inner(slug), option_groups(*, option_items(*))")
+      .eq("categories.slug", "bebidas")
       .eq("is_active", true)
       .order("sort_order"),
     supabase.from("store_settings").select("is_open").eq("id", 1).single(),
   ]);
-  if (categoryResult.error)
+  if (builderResult.error)
     throw new Error(
-      `Could not load categories: ${categoryResult.error.message}`,
+      `Could not load the corn dog builder: ${builderResult.error.message}`,
     );
-  if (productResult.error)
-    throw new Error(`Could not load products: ${productResult.error.message}`);
+  if (!builderResult.data)
+    throw new Error(
+      "The storefront builder is not configured. Apply migration 0010_reference_corn_dog_builder.sql.",
+    );
+  if (drinksResult.error)
+    throw new Error(`Could not load drinks: ${drinksResult.error.message}`);
   if (settingsResult.error)
     throw new Error(
       `Could not load store status: ${settingsResult.error.message}`,
     );
 
-  const products = (productResult.data as ProductWithOptions[]).map(
-    mapDbProduct,
+  const builder = mapDbProduct(
+    builderResult.data as ProductWithOptions,
   );
+  if (builder.optionGroups.length !== 3)
+    throw new Error(
+      "The corn dog builder needs active Base, Rebozado, and Salsas option groups.",
+    );
+  const drinks = (drinksResult.data as ProductWithOptions[]).map(mapDbProduct);
   return (
-    <>
-      <ProductList
-        categories={categoryResult.data.map(mapDbCategory)}
-        products={products}
-        isOpen={settingsResult.data.is_open}
-      />
-      <BottomBar />
-    </>
+    <ProductBuilder
+      product={builder}
+      drinks={drinks}
+      isOpen={settingsResult.data.is_open}
+    />
   );
 }

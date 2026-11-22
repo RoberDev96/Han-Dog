@@ -9,6 +9,7 @@ import type {
   Product,
   ProductRow,
 } from "@/types";
+import { resolveProductImageUrl } from "@/lib/storefront-images";
 
 type OptionGroupWithItems = OptionGroupRow & {
   option_items: OptionItemRow[];
@@ -39,7 +40,7 @@ export function mapDbProduct(row: ProductWithOptions): Product {
     name: row.name,
     description: row.description ?? undefined,
     price: row.price,
-    imageUrl: row.image_url ?? undefined,
+    imageUrl: resolveProductImageUrl(row.image_url),
     isActive: row.is_active,
     isFeatured: row.is_featured,
     optionGroups: row.option_groups

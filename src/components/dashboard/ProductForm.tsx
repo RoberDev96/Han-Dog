@@ -104,18 +104,24 @@ export function ProductForm({ product, categories }: Props) {
     if (!file) return;
     setMessage(null);
     setIsUploading(true);
-    const result = await uploadProductImage(file);
-    setIsUploading(false);
-    if (!result.ok) {
-      setMessage({ type: "error", text: result.error });
-      return;
-    }
+    try {
+      const result = await uploadProductImage(file);
+      if (!result.ok) {
+        setMessage({ type: "error", text: result.error });
+        return;
+      }
 
-    setValue("imageUrl", result.url, {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
-    setMessage({ type: "success", text: "Imagen subida correctamente." });
+      setValue("imageUrl", result.url, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      setMessage({ type: "success", text: "Imagen subida correctamente." });
+    } catch (error) {
+      console.error("Could not upload product image:", error);
+      setMessage({ type: "error", text: "No pudimos subir la imagen." });
+    } finally {
+      setIsUploading(false);
+    }
   }
 
   return (

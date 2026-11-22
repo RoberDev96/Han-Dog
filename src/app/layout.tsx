@@ -21,8 +21,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${figtree.variable} ${delaGothic.variable}`}>
-      <body>{children}</body>
+    <html
+      lang="es"
+      data-scroll-behavior="smooth"
+      className={`${figtree.variable} ${delaGothic.variable}`}
+    >
+      <body className="overflow-x-clip">{children}</body>
     </html>
   );
 }

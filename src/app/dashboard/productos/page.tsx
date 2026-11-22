@@ -8,6 +8,11 @@ import { requireAdminRole } from "@/lib/supabase/permissions";
 import Link from "next/link";
 import { ProductActions } from "@/components/dashboard/ProductActions";
 import { Button } from "@/components/ui/Button";
+import {
+  resolveProductImageUrl,
+  storefrontHeroImageUrl,
+} from "@/lib/storefront-images";
+import { storefrontBuilderProductId } from "@/lib/constants";
 
 export const instant = false;
 
@@ -42,42 +47,52 @@ export default async function ProductsPage() {
                 </tr>
               </thead>
               <tbody>
-                {products.map((product) => (
-                  <tr
-                    key={product.id}
-                    className="border-t border-[var(--line)]"
-                  >
-                    <td className="flex items-center gap-3 px-4 py-3">
-                      <div className="relative h-10 w-10 overflow-hidden rounded-lg">
-                        {product.image_url && (
-                          <Image
-                            src={product.image_url}
-                            alt=""
-                            fill
-                            sizes="40px"
-                            className="object-cover"
-                          />
-                        )}
-                      </div>
-                      <strong>{product.name}</strong>
-                    </td>
-                    <td>{product.categories?.name ?? "—"}</td>
-                    <td>{formatCurrency(product.price)}</td>
-                    <td>
-                      <Badge
-                        className={product.is_active ? "" : "bg-[var(--line)]"}
-                      >
-                        {product.is_active ? "Activo" : "Inactivo"}
-                      </Badge>
-                    </td>
-                    <td>
-                      <ProductActions
-                        productId={product.id}
-                        isActive={product.is_active}
-                      />
-                    </td>
-                  </tr>
-                ))}
+                {products.map((product) => {
+                  const imageUrl =
+                    resolveProductImageUrl(product.image_url) ??
+                    (product.id === storefrontBuilderProductId
+                      ? storefrontHeroImageUrl
+                      : undefined);
+
+                  return (
+                    <tr
+                      key={product.id}
+                      className="border-t border-[var(--line)]"
+                    >
+                      <td className="flex items-center gap-3 px-4 py-3">
+                        <div className="relative h-10 w-10 overflow-hidden rounded-lg">
+                          {imageUrl && (
+                            <Image
+                              src={imageUrl}
+                              alt=""
+                              fill
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          )}
+                        </div>
+                        <strong>{product.name}</strong>
+                      </td>
+                      <td>{product.categories?.name ?? "—"}</td>
+                      <td>{formatCurrency(product.price)}</td>
+                      <td>
+                        <Badge
+                          className={
+                            product.is_active ? "" : "bg-[var(--line)]"
+                          }
+                        >
+                          {product.is_active ? "Activo" : "Inactivo"}
+                        </Badge>
+                      </td>
+                      <td>
+                        <ProductActions
+                          productId={product.id}
+                          isActive={product.is_active}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
             {products.length === 0 && (
