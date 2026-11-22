@@ -42,8 +42,11 @@ export default function CartPage() {
               >
                 <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-(--line)">
                   <Image
-                    src="https://placehold.co/160x160/ffc93c/1a1210/png?text=Han"
-                    alt=""
+                    src={
+                      item.imageUrl ??
+                      "https://placehold.co/160x160/ffc93c/1a1210/png?text=Han"
+                    }
+                    alt={item.imageUrl ? item.name : ""}
                     fill
                     sizes="80px"
                     className="object-cover"
@@ -76,6 +79,7 @@ export default function CartPage() {
                         {item.quantity}
                       </span>
                       <button
+                        disabled={item.quantity >= 50}
                         onClick={() =>
                           updateQuantity(item.uid, item.quantity + 1)
                         }

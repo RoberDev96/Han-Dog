@@ -2,7 +2,28 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { z } from "zod";
 import type { CartItem } from "@/types";
+
+const cartItemSchema = z.object({
+  uid: z.string(),
+  productId: z.string().uuid(),
+  name: z.string(),
+  imageUrl: z.string().optional(),
+  unitPrice: z.number().finite().nonnegative(),
+  basePrice: z.number().finite().nonnegative(),
+  quantity: z.number().int().positive(),
+  selectedOptions: z.array(
+    z.object({
+      groupId: z.string().uuid(),
+      groupName: z.string(),
+      itemId: z.string().uuid(),
+      name: z.string(),
+      priceDelta: z.number().finite().nonnegative(),
+    }),
+  ),
+  notes: z.string().optional(),
+});
 
 type CartStore = {
   items: CartItem[];
@@ -40,6 +61,27 @@ export const useCart = create<CartStore>()(
           0,
         ),
     }),
-    { name: "han-dog-cart" },
+    {
+      name: "han-dog-cart",
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        const stored = z
+          .object({ items: z.array(z.unknown()) })
+          .safeParse(persistedState);
+        if (!stored.success) return { items: [] };
+
+        const items: CartItem[] = [];
+        for (const candidate of stored.data.items) {
+          const item = cartItemSchema.safeParse(candidate);
+          if (item.success) {
+            items.push({
+              ...item.data,
+              quantity: Math.min(item.data.quantity, 50),
+            });
+          }
+        }
+        return { items };
+      },
+    },
   ),
 );

@@ -10,10 +10,12 @@ export function CheckoutClient({
   transferAlias,
   paymentCash,
   paymentTransfer,
+  isOpen,
 }: {
   transferAlias: string;
   paymentCash: boolean;
   paymentTransfer: boolean;
+  isOpen: boolean;
 }) {
   const items = useCart((state) => state.items);
   const total = useCart((state) => state.total());
@@ -35,11 +37,20 @@ export function CheckoutClient({
         </p>
       ) : (
         <>
-          <CheckoutForm
-            transferAlias={transferAlias}
-            paymentCash={paymentCash}
-            paymentTransfer={paymentTransfer}
-          />
+          {isOpen ? (
+            <CheckoutForm
+              transferAlias={transferAlias}
+              paymentCash={paymentCash}
+              paymentTransfer={paymentTransfer}
+            />
+          ) : (
+            <p
+              role="status"
+              className="rounded-2xl bg-[var(--yel)]/30 p-4 text-sm font-bold"
+            >
+              La tienda está cerrada y no puede recibir pedidos en este momento.
+            </p>
+          )}
           <section className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
             <h2 className="mb-3 font-display">Resumen</h2>
             <div className="space-y-2">

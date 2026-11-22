@@ -59,6 +59,7 @@ export type CartItem = {
   uid: string;
   productId: string;
   name: string;
+  imageUrl?: string;
   unitPrice: number;
   basePrice: number;
   quantity: number;

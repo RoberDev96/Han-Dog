@@ -41,7 +41,10 @@ export async function submitOrder(input: unknown): Promise<SubmitOrderResult> {
     .eq("id", 1)
     .single();
   if (settingsError) {
-    console.error("Could not validate store settings for checkout:", settingsError);
+    console.error(
+      "Could not validate store settings for checkout:",
+      settingsError,
+    );
     return {
       ok: false,
       error: "No pudimos validar la disponibilidad de la tienda.",

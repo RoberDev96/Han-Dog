@@ -3,6 +3,9 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdminRole } from "@/lib/supabase/permissions";
+import Link from "next/link";
+import { Button } from "@/components/ui/Button";
+import { CategoryActions } from "@/components/dashboard/CategoryActions";
 
 export const instant = false;
 
@@ -19,14 +22,9 @@ export default async function CategoriesPage() {
       <Topbar title="Categorías" />
       <main className="p-4 md:p-6">
         <div className="mb-4 flex justify-end">
-          <button
-            type="button"
-            disabled
-            title="Disponible en Fase 3"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--red)] px-4 text-sm font-extrabold text-white opacity-50"
-          >
-            + Nueva categoría · Fase 3
-          </button>
+          <Link href="/dashboard/categorias/nueva">
+            <Button>+ Nueva categoría</Button>
+          </Link>
         </div>
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
@@ -37,6 +35,7 @@ export default async function CategoriesPage() {
                   <th>Slug</th>
                   <th>Orden</th>
                   <th>Activa</th>
+                  <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -54,6 +53,12 @@ export default async function CategoriesPage() {
                       >
                         {category.is_active ? "Sí" : "No"}
                       </Badge>
+                    </td>
+                    <td>
+                      <CategoryActions
+                        categoryId={category.id}
+                        isActive={category.is_active}
+                      />
                     </td>
                   </tr>
                 ))}

@@ -19,3 +19,13 @@ export function formatDate(value: string) {
     timeStyle: "short",
   }).format(new Date(value));
 }
+
+export function slugify(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}

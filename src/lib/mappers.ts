@@ -44,6 +44,7 @@ export function mapDbProduct(row: ProductWithOptions): Product {
     isFeatured: row.is_featured,
     optionGroups: row.option_groups
       .filter((group) => group.is_active)
+      .sort((left, right) => left.sort_order - right.sort_order)
       .map((group) => ({
         id: group.id,
         name: group.name,
@@ -53,6 +54,7 @@ export function mapDbProduct(row: ProductWithOptions): Product {
         maxSelections: group.max_selections,
         items: group.option_items
           .filter((item) => item.is_active)
+          .sort((left, right) => left.sort_order - right.sort_order)
           .map((item) => ({
             id: item.id,
             name: item.name,

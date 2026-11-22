@@ -60,3 +60,20 @@ select {
 :focus-visible {
   outline: 3px solid var(--pink);
 }
+
+@keyframes wizard-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+.wizard-step {
+  animation: wizard-step-in 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard-step {
+    animation: none;
+  }
+}

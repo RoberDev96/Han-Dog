@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { lookupOrder } from "@/app/(store)/pedido/[id]/actions";
@@ -13,18 +13,37 @@ export function PhoneLookupForm({ orderId }: { orderId: string }) {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown === 0) return;
+    const timer = window.setTimeout(
+      () => setCooldown((value) => value - 1),
+      1000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading || cooldown > 0) return;
     setLoading(true);
     setError(null);
-    const result = await lookupOrder(orderId, phone);
-    setLoading(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
+    try {
+      const result = await lookupOrder(orderId, phone);
+      if (!result.ok) {
+        setError(result.error);
+        setCooldown(3);
+        return;
+      }
+      router.refresh();
+    } catch (error) {
+      console.error("Could not look up public order:", error);
+      setError("No pudimos consultar el pedido. Intentá nuevamente.");
+      setCooldown(3);
+    } finally {
+      setLoading(false);
     }
-    router.refresh();
   }
 
   return (
@@ -50,8 +69,12 @@ export function PhoneLookupForm({ orderId }: { orderId: string }) {
           {error}
         </p>
       )}
-      <Button className="mt-4 w-full" disabled={loading}>
-        {loading ? "Buscando..." : "Ver pedido"}
+      <Button className="mt-4 w-full" disabled={loading || cooldown > 0}>
+        {loading
+          ? "Buscando..."
+          : cooldown > 0
+            ? `Esperá ${cooldown} s`
+            : "Ver pedido"}
       </Button>
     </form>
   );
