@@ -387,6 +387,12 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean };
       is_superadmin: { Args: never; Returns: boolean };
       next_daily_order_number: { Args: never; Returns: number };
+      save_product: { Args: { payload: Json }; Returns: string };
+      save_category: { Args: { payload: Json }; Returns: string };
+      deactivate_category: {
+        Args: { p_category_id: string };
+        Returns: boolean;
+      };
       update_order_status: {
         Args: { p_order_id: string; p_status: string };
         Returns: boolean;

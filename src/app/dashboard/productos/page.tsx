@@ -5,6 +5,9 @@ import { Badge } from "@/components/ui/Badge";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/utils";
 import { requireAdminRole } from "@/lib/supabase/permissions";
+import Link from "next/link";
+import { ProductActions } from "@/components/dashboard/ProductActions";
+import { Button } from "@/components/ui/Button";
 
 export const instant = false;
 
@@ -22,7 +25,9 @@ export default async function ProductsPage() {
       <Topbar title="Productos" />
       <main className="p-4 md:p-6">
         <div className="mb-4 flex justify-end">
-          <ButtonDisabled />
+          <Link href="/dashboard/productos/nuevo">
+            <Button>+ Nuevo producto</Button>
+          </Link>
         </div>
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
@@ -66,9 +71,10 @@ export default async function ProductsPage() {
                       </Badge>
                     </td>
                     <td>
-                      <span className="text-xs text-[var(--mut)]">
-                        Disponible en Fase 3
-                      </span>
+                      <ProductActions
+                        productId={product.id}
+                        isActive={product.is_active}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -83,18 +89,5 @@ export default async function ProductsPage() {
         </Card>
       </main>
     </>
-  );
-}
-
-function ButtonDisabled() {
-  return (
-    <button
-      type="button"
-      disabled
-      title="Disponible en Fase 3"
-      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--red)] px-4 text-sm font-extrabold text-white opacity-50"
-    >
-      + Nuevo producto · Fase 3
-    </button>
   );
 }

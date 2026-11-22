@@ -9,6 +9,7 @@ import { mapDbOrder, type OrderWithItems } from "@/lib/mappers";
 import { formatCurrency } from "@/lib/utils";
 import { orderStatuses } from "@/lib/constants";
 import { z } from "zod";
+import { OrdersRealtime } from "@/components/dashboard/OrdersRealtime";
 
 export const instant = false;
 
@@ -42,6 +43,7 @@ export default async function OrdersPage({
 
   return (
     <>
+      <OrdersRealtime scope="orders" />
       <Topbar title="Pedidos" />
       <main className="p-4 md:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

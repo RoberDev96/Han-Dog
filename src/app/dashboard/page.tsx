@@ -7,6 +7,7 @@ import { mapDbOrder, type OrderWithItems } from "@/lib/mappers";
 import { formatCurrency } from "@/lib/utils";
 import { orderStatuses } from "@/lib/constants";
 import { requireAdminRole } from "@/lib/supabase/permissions";
+import { OrdersRealtime } from "@/components/dashboard/OrdersRealtime";
 
 export const instant = false;
 
@@ -55,6 +56,7 @@ export default async function DashboardPage() {
 
   return (
     <>
+      <OrdersRealtime scope="dashboard" />
       <Topbar title="Resumen" />
       <main className="p-4 md:p-6">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
