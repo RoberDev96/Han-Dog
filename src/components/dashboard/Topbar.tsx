@@ -1,6 +1,7 @@
 "use client";
-import { Search } from "lucide-react";
+import { LogOut, Search } from "lucide-react";
 import { useDashboardSession } from "@/components/dashboard/DashboardSession";
+import { logout } from "@/app/dashboard/actions/auth";
 export function Topbar({ title }: { title: string }) {
   const { email, role } = useDashboardSession();
   return (
@@ -10,8 +11,10 @@ export function Topbar({ title }: { title: string }) {
         <Search size={16} />
         <input
           aria-label="Buscar"
-          placeholder="Buscar..."
-          className="h-9 w-48 bg-transparent outline-none"
+          placeholder="Búsqueda global no disponible"
+          title="La búsqueda global todavía no está disponible"
+          disabled
+          className="h-9 w-52 cursor-not-allowed bg-transparent text-[var(--mut)] outline-none placeholder:text-[var(--mut)]"
         />
       </div>
       <div className="ml-3 hidden text-right sm:block">
@@ -26,6 +29,17 @@ export function Topbar({ title }: { title: string }) {
       >
         {(email?.[0] ?? "H").toUpperCase()}
       </div>
+      <form action={logout} className="ml-2">
+        <button
+          type="submit"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-3 text-sm font-bold hover:bg-[var(--line)]"
+        >
+          <LogOut size={17} />
+          <span className="hidden sm:inline">Cerrar sesión</span>
+        </button>
+      </form>
     </header>
   );
 }

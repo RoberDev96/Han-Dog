@@ -13,6 +13,10 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { productSchema, type ProductValues } from "@/lib/validations/product";
 import {
+  productFormSchema,
+  type ProductFormValues,
+} from "@/lib/validations/product-form";
+import {
   saveProduct,
   uploadProductImage,
 } from "@/app/dashboard/productos/actions";
@@ -51,8 +55,8 @@ export function ProductForm({ product, categories }: Props) {
     control,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<ProductValues>({
-    resolver: zodResolver(productSchema),
+  } = useForm<ProductFormValues>({
+    resolver: zodResolver(productFormSchema),
     defaultValues: product
       ? {
           name: product.name,
@@ -73,6 +77,7 @@ export function ProductForm({ product, categories }: Props) {
               priceDelta: item.priceDelta,
             })),
           })),
+          imageFile: undefined,
         }
       : {
           name: "",
@@ -83,21 +88,26 @@ export function ProductForm({ product, categories }: Props) {
           isActive: true,
           isFeatured: false,
           optionGroups: [],
+          imageFile: undefined,
         },
   });
   const optionGroups = useFieldArray({ control, name: "optionGroups" });
   const imageUrl = useWatch({ control, name: "imageUrl" });
 
-  async function submit(values: ProductValues) {
+  async function submit(values: ProductFormValues) {
     setMessage(null);
-    const result = await saveProduct({ ...values, id: savedProductId });
+    const productValues = productSchema.parse(values);
+    const result = await saveProduct({ ...productValues, id: savedProductId });
     if (!result.ok) {
       setMessage({ type: "error", text: result.error });
       return;
     }
 
     setSavedProductId(result.id);
-    setMessage({ type: "success", text: "Producto guardado correctamente." });
+    setMessage({
+      type: "success",
+      text: result.warning ?? "Producto guardado correctamente.",
+    });
   }
 
   async function uploadImage(file: File | undefined) {
@@ -154,8 +164,16 @@ export function ProductForm({ product, categories }: Props) {
           type="file"
           accept="image/jpeg,image/png,image/webp"
           disabled={isUploading || isSubmitting}
-          onChange={(event) => void uploadImage(event.target.files?.[0])}
+          {...register("imageFile", {
+            setValueAs: (files: FileList | undefined) => files?.[0],
+            onChange: (event) => void uploadImage(event.target.files?.[0]),
+          })}
         />
+        {errors.imageFile?.message && (
+          <p role="alert" className="mt-2 text-sm font-bold text-[var(--red)]">
+            {errors.imageFile.message}
+          </p>
+        )}
         <input type="hidden" {...register("imageUrl")} />
         {isUploading && (
           <p role="status" className="mt-2 text-sm text-[var(--mut)]">

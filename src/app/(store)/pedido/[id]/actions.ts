@@ -1,12 +1,13 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { phoneLookupSchema } from "@/lib/validations/phone-lookup";
+import { z } from "zod";
 
 const lookupSchema = z.object({
   id: z.string().uuid(),
-  phone: z.string().min(8).max(24),
+  phone: phoneLookupSchema.shape.phone,
 });
 
 export type OrderLookupResult = { ok: true } | { ok: false; error: string };

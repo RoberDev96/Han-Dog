@@ -4,14 +4,27 @@ import { Sidebar } from "@/components/dashboard/Sidebar";
 import { DashboardSession } from "@/components/dashboard/DashboardSession";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/dashboard/actions/auth";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
 export const instant = false;
 
-export default async function DashboardLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default function DashboardLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <main className="grid min-h-screen place-items-center p-6 text-sm text-[var(--mut)]">
+          Cargando dashboard…
+        </main>
+      }
+    >
+      <AuthenticatedDashboard>{children}</AuthenticatedDashboard>
+    </Suspense>
+  );
+}
+
+async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },

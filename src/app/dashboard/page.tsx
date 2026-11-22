@@ -8,15 +8,42 @@ import { formatCurrency } from "@/lib/utils";
 import { orderStatuses } from "@/lib/constants";
 import { requireAdminRole } from "@/lib/supabase/permissions";
 import { OrdersRealtime } from "@/components/dashboard/OrdersRealtime";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import {
+  getDateKeyInTimeZone,
+  startOfDateInTimeZone,
+  STORE_TIME_ZONE,
+} from "@/lib/timezone";
 
 export const instant = false;
 
-export default async function DashboardPage() {
+export default function DashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="p-6 text-sm text-[var(--mut)]">Cargando resumen…</main>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
+  );
+}
+
+async function DashboardContent() {
+  await connection();
   await requireAdminRole();
   const supabase = await createClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const todayStart = startOfDateInTimeZone(
+    getDateKeyInTimeZone(now),
+  ).toISOString();
   const [todayResult, latestResult] = await Promise.all([
-    supabase.from("orders").select("total,status").eq("order_day", today),
+    supabase
+      .from("orders")
+      .select("total,status")
+      .gte("created_at", todayStart)
+      .lte("created_at", now.toISOString()),
     supabase
       .from("orders")
       .select("*, order_items(*)")
@@ -98,6 +125,7 @@ export default async function DashboardPage() {
                     <td>{order.customerName}</td>
                     <td>
                       {new Date(order.createdAt).toLocaleTimeString("es-AR", {
+                        timeZone: STORE_TIME_ZONE,
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
