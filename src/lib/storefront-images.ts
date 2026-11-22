@@ -6,10 +6,8 @@ if (!supabaseUrl) {
 
 const productsBucketUrl = `${supabaseUrl}/storage/v1/object/public/products`;
 
-export const storefrontHeroImageUrl =
-  `${productsBucketUrl}/storefront/han-dog-hero.jpg`;
-export const storefrontLocalImageUrl =
-  `${productsBucketUrl}/storefront/han-dog-local.jpg`;
+export const storefrontHeroImageUrl = `${productsBucketUrl}/storefront/han-dog-hero.jpg`;
+export const storefrontLocalImageUrl = `${productsBucketUrl}/storefront/han-dog-local.jpg`;
 
 export function resolveProductImageUrl(
   imageUrl: string | null | undefined,

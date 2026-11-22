@@ -64,6 +64,7 @@ export const useCart = create<CartStore>()(
     {
       name: "han-dog-cart",
       version: 1,
+      skipHydration: true,
       migrate: (persistedState: unknown) => {
         const stored = z
           .object({ items: z.array(z.unknown()) })

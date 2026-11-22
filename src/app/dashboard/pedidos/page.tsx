@@ -10,6 +10,7 @@ import { formatCurrency } from "@/lib/utils";
 import { orderStatuses } from "@/lib/constants";
 import { z } from "zod";
 import { OrdersRealtime } from "@/components/dashboard/OrdersRealtime";
+import { STORE_TIME_ZONE } from "@/lib/timezone";
 
 export const instant = false;
 
@@ -94,6 +95,7 @@ export default async function OrdersPage({
                     <td>{order.customerName}</td>
                     <td>
                       {new Date(order.createdAt).toLocaleTimeString("es-AR", {
+                        timeZone: STORE_TIME_ZONE,
                         hour: "2-digit",
                         minute: "2-digit",
                       })}

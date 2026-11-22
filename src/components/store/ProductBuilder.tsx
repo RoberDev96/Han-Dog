@@ -2,8 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import type { OptionGroup, OptionItem, Product, SelectedOption } from "@/types";
+import type { OptionItem, Product } from "@/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import {
   storefrontHeroImageUrl,
@@ -11,11 +10,22 @@ import {
 } from "@/lib/storefront-images";
 import { useCart } from "@/stores/cart";
 import { Button } from "@/components/ui/Button";
+import { CartSheet } from "@/components/store/CartSheet";
+import { MapPin, MessageCircle } from "lucide-react";
+import {
+  buildSelectedOptions,
+  calculateProductPrice,
+  canContinueSelection,
+  getSelectedItem,
+  getSelectedItems,
+  toggleGroupSelection,
+} from "@/lib/storefront/product-builder";
 
 type Props = {
   product: Product;
   drinks: Product[];
   isOpen: boolean;
+  whatsapp: string;
 };
 
 const stepCopy = [
@@ -62,8 +72,8 @@ const optionColors: Record<string, string> = {
   Soju: "#f48fb1",
 };
 
-export function ProductBuilder({ product, drinks, isOpen }: Props) {
-  const router = useRouter();
+export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
+  const [cartOpen, setCartOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [selectedDrinkId, setSelectedDrinkId] = useState<string | null>(null);
@@ -72,30 +82,13 @@ export function ProductBuilder({ product, drinks, isOpen }: Props) {
   const cartTotal = useCart((state) => state.total());
   const group = product.optionGroups[step];
   const selectedDrink = drinks.find((drink) => drink.id === selectedDrinkId);
+  const whatsappDigits = whatsapp.replace(/\D/g, "");
   const activeSelection = group ? (selected[group.id] ?? []) : [];
   const baseItem = getSelectedItem(product.optionGroups[0], selected);
   const coatingItem = getSelectedItem(product.optionGroups[1], selected);
   const sauceItems = getSelectedItems(product.optionGroups[2], selected);
-  const selectedOptions: SelectedOption[] = product.optionGroups.flatMap(
-    (optionGroup) =>
-      (selected[optionGroup.id] ?? []).flatMap((itemId) => {
-        const item = optionGroup.items.find((option) => option.id === itemId);
-        return item
-          ? [
-              {
-                groupId: optionGroup.id,
-                groupName: optionGroup.name,
-                itemId: item.id,
-                name: item.name,
-                priceDelta: item.priceDelta,
-              },
-            ]
-          : [];
-      }),
-  );
-  const dogPrice =
-    product.price +
-    selectedOptions.reduce((sum, option) => sum + option.priceDelta, 0);
+  const selectedOptions = buildSelectedOptions(product, selected);
+  const dogPrice = calculateProductPrice(product.price, selectedOptions);
   const hasBase = Boolean(baseItem);
   const selectedDogCount = cartItems
     .filter((item) => item.productId === product.id)
@@ -104,38 +97,16 @@ export function ProductBuilder({ product, drinks, isOpen }: Props) {
     cartTotal + (hasBase ? dogPrice + (selectedDrink?.price ?? 0) : 0);
   const dogCount = selectedDogCount + Number(hasBase);
   const isDrinkStep = step === stepCopy.length - 1;
-  const currentMinimum = group
-    ? group.isRequired
-      ? Math.max(group.minSelections, 1)
-      : group.minSelections
-    : 0;
-  const canContinue =
-    isDrinkStep ||
-    !group ||
-    (activeSelection.length >= currentMinimum &&
-      activeSelection.length <= group.maxSelections);
+  const canContinue = canContinueSelection(
+    group,
+    activeSelection.length,
+    isDrinkStep,
+  );
   const stepOptions = group?.items ?? [];
 
-  function chooseOption(optionGroup: OptionGroup, itemId: string) {
-    setSelected((current) => {
-      const currentItems = current[optionGroup.id] ?? [];
-      if (optionGroup.selectionType === "single") {
-        return { ...current, [optionGroup.id]: [itemId] };
-      }
-
-      if (currentItems.includes(itemId)) {
-        return {
-          ...current,
-          [optionGroup.id]: currentItems.filter((id) => id !== itemId),
-        };
-      }
-
-      const nextItems =
-        currentItems.length >= optionGroup.maxSelections
-          ? currentItems.slice(1)
-          : currentItems;
-      return { ...current, [optionGroup.id]: [...nextItems, itemId] };
-    });
+  function chooseOption(itemId: string) {
+    if (!group) return;
+    setSelected((current) => toggleGroupSelection(current, group, itemId));
   }
 
   function chooseDrink(drinkId: string) {
@@ -196,8 +167,7 @@ export function ProductBuilder({ product, drinks, isOpen }: Props) {
       <header
         className="relative -ml-[calc((100vw-100%)/2)] flex h-75 w-screen items-end overflow-hidden bg-cover px-5 py-5 text-white"
         style={{
-          backgroundImage:
-            `linear-gradient(0deg, #1a1210 0%, #1a1210aa 25%, transparent 76%), url("${storefrontHeroImageUrl}")`,
+          backgroundImage: `linear-gradient(0deg, #1a1210 0%, #1a1210aa 25%, transparent 76%), url("${storefrontHeroImageUrl}")`,
           backgroundPosition: "center, center 48%",
         }}
       >
@@ -275,7 +245,7 @@ export function ProductBuilder({ product, drinks, isOpen }: Props) {
                   color={optionColors[item.name] ?? "#e8372c"}
                   selected={activeSelection.includes(item.id)}
                   disabled={!isOpen}
-                  onClick={() => group && chooseOption(group, item.id)}
+                  onClick={() => chooseOption(item.id)}
                 />
               ))}
         </div>
@@ -300,7 +270,7 @@ export function ProductBuilder({ product, drinks, isOpen }: Props) {
           </Button>
         </div>
 
-        <div className="relative my-6.5 h-42.5 overflow-hidden rounded-[20px] text-white">
+        <div className="relative my-6.5 h-52 overflow-hidden rounded-[20px] text-white">
           <Image
             src={storefrontLocalImageUrl}
             alt="Local Han Dog"
@@ -308,11 +278,33 @@ export function ProductBuilder({ product, drinks, isOpen }: Props) {
             sizes="(max-width: 592px) 100vw, 560px"
             className="object-cover"
           />
-          <div className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-black/80 to-transparent p-3.5">
+          <div className="absolute inset-0 flex flex-col justify-end gap-2 bg-linear-to-t from-black/85 via-black/35 to-transparent p-3.5">
             <strong className="font-display">Retiro en el local</strong>
             <span className="text-sm">
               Armá tu pedido y presentá la confirmación en el mostrador.
             </span>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Han+Dog+Argentina"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white/95 px-3 text-xs font-extrabold text-[#1a1210]"
+              >
+                <MapPin size={15} />
+                Ver Ubicación
+              </a>
+              {whatsappDigits && (
+                <a
+                  href={`https://wa.me/${whatsappDigits}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Contactar por WhatsApp"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#25D366] text-white"
+                >
+                  <MessageCircle size={17} />
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </main>
@@ -339,12 +331,13 @@ export function ProductBuilder({ product, drinks, isOpen }: Props) {
             type="button"
             className="pointer-events-auto ml-auto flex-none cursor-pointer rounded-2xl bg-(--yel) px-4.5 py-3 text-base font-extrabold text-[#1a1210] active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-40"
             disabled={cartItems.length === 0}
-            onClick={() => router.push("/carrito")}
+            onClick={() => setCartOpen(true)}
           >
             Ver bandeja
           </button>
         </div>
       </aside>
+      <CartSheet open={cartOpen} onClose={() => setCartOpen(false)} />
     </>
   );
 }
@@ -391,24 +384,6 @@ function BuilderOption({
       <span className="whitespace-nowrap font-extrabold">{price}</span>
     </button>
   );
-}
-
-function getSelectedItem(
-  group: OptionGroup | undefined,
-  selections: Record<string, string[]>,
-) {
-  if (!group) return null;
-  const selectedId = selections[group.id]?.[0];
-  return group.items.find((item) => item.id === selectedId) ?? null;
-}
-
-function getSelectedItems(
-  group: OptionGroup | undefined,
-  selections: Record<string, string[]>,
-) {
-  if (!group) return [];
-  const selectedIds = new Set(selections[group.id] ?? []);
-  return group.items.filter((item) => selectedIds.has(item.id));
 }
 
 function CornDogIllustration({
@@ -471,9 +446,7 @@ function CornDogIllustration({
               );
             }
             if (coatingIndex === 2) {
-              return (
-                <circle key={index} cx={x} cy={y} r="3" fill="#7a3d12" />
-              );
+              return <circle key={index} cx={x} cy={y} r="3" fill="#7a3d12" />;
             }
             return <circle key={index} cx={x} cy={y} r="1.6" fill="#b87a1c" />;
           })}

@@ -10,17 +10,35 @@ import {
   Store,
   Menu,
   X,
+  Users,
+  ChartNoAxesColumnIncreasing,
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { logout } from "@/app/dashboard/actions/auth";
 
-const nav = [
+const nav: {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  adminOnly?: boolean;
+}[] = [
   { href: "/dashboard", label: "Resumen", icon: LayoutDashboard },
   { href: "/dashboard/pedidos", label: "Pedidos", icon: ShoppingBag },
+  {
+    href: "/dashboard/reportes",
+    label: "Reportes",
+    icon: ChartNoAxesColumnIncreasing,
+  },
   { href: "/dashboard/productos", label: "Productos", icon: Package },
   { href: "/dashboard/categorias", label: "Categorías", icon: Tags },
   { href: "/dashboard/ajustes", label: "Ajustes", icon: Settings },
+  {
+    href: "/dashboard/usuarios",
+    label: "Usuarios",
+    icon: Users,
+    adminOnly: true,
+  },
 ];
 export function Sidebar({ role }: { role: string }) {
   const pathname = usePathname();
@@ -62,7 +80,11 @@ export function Sidebar({ role }: { role: string }) {
         <nav className="mt-8 grid gap-1">
           {nav
             .filter(
-              (item) => role !== "staff" || item.href === "/dashboard/pedidos",
+              (item) =>
+                (!item.adminOnly ||
+                  role === "admin" ||
+                  role === "superadmin") &&
+                (role !== "staff" || item.href === "/dashboard/pedidos"),
             )
             .map((item) => {
               const Icon = item.icon;

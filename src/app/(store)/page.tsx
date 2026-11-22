@@ -2,10 +2,27 @@ import { ProductBuilder } from "@/components/store/ProductBuilder";
 import { createClient } from "@/lib/supabase/server";
 import { mapDbProduct, type ProductWithOptions } from "@/lib/mappers";
 import { storefrontBuilderProductId } from "@/lib/constants";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
 export const instant = false;
 
-export default async function Home() {
+export default function Home() {
+  return (
+    <Suspense
+      fallback={
+        <main className="grid min-h-[70vh] place-items-center text-sm text-[var(--mut)]">
+          Cargando menú…
+        </main>
+      }
+    >
+      <StorefrontContent />
+    </Suspense>
+  );
+}
+
+async function StorefrontContent() {
+  await connection();
   const supabase = await createClient();
   const [builderResult, drinksResult, settingsResult] = await Promise.all([
     supabase
@@ -20,7 +37,11 @@ export default async function Home() {
       .eq("categories.slug", "bebidas")
       .eq("is_active", true)
       .order("sort_order"),
-    supabase.from("store_settings").select("is_open").eq("id", 1).single(),
+    supabase
+      .from("store_settings")
+      .select("is_open, whatsapp")
+      .eq("id", 1)
+      .single(),
   ]);
   if (builderResult.error)
     throw new Error(
@@ -37,9 +58,7 @@ export default async function Home() {
       `Could not load store status: ${settingsResult.error.message}`,
     );
 
-  const builder = mapDbProduct(
-    builderResult.data as ProductWithOptions,
-  );
+  const builder = mapDbProduct(builderResult.data as ProductWithOptions);
   if (builder.optionGroups.length !== 3)
     throw new Error(
       "The corn dog builder needs active Base, Rebozado, and Salsas option groups.",
@@ -50,6 +69,7 @@ export default async function Home() {
       product={builder}
       drinks={drinks}
       isOpen={settingsResult.data.is_open}
+      whatsapp={settingsResult.data.whatsapp}
     />
   );
 }
