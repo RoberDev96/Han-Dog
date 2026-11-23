@@ -32,8 +32,7 @@ export default function ReportsPage() {
 async function ReportsContent() {
   await connection();
   await requireAdminRole();
-  const { sales7, sales30, chartDays, topProducts } =
-    await loadReportsData();
+  const { sales7, sales30, chartDays, topProducts } = await loadReportsData();
 
   return (
     <>

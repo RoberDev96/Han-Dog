@@ -122,9 +122,7 @@ async function DashboardContent({
           {stats.map(([label, value, Icon]) => (
             <Card key={label} className="p-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-(--mut)">
-                  {label}
-                </span>
+                <span className="text-sm font-bold text-(--mut)">{label}</span>
                 <div className="grid h-9 w-9 place-items-center rounded-xl bg-(--yel)">
                   <Icon size={18} />
                 </div>
