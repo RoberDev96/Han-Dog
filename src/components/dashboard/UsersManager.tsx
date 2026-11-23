@@ -15,6 +15,7 @@ import {
   deleteManagedUser,
   updateManagedUser,
 } from "@/app/dashboard/usuarios/actions";
+import { STORE_TIME_ZONE } from "@/lib/timezone";
 import {
   createManagedUserSchema,
   editManagedUserFormSchema,
@@ -28,6 +29,11 @@ type ManagedUser = {
   createdAt: string;
   role: string | null;
 };
+
+const userCreatedAtFormatter = new Intl.DateTimeFormat("es-AR", {
+  dateStyle: "short",
+  timeZone: STORE_TIME_ZONE,
+});
 
 export function UsersManager({ users }: { users: ManagedUser[] }) {
   const [createOpen, setCreateOpen] = useState(false);
@@ -130,7 +136,7 @@ export function UsersManager({ users }: { users: ManagedUser[] }) {
                       : (user.role ?? "Sin rol")}
                   </td>
                   <td className="py-3">
-                    {new Date(user.createdAt).toLocaleDateString("es-AR")}
+                    {userCreatedAtFormatter.format(new Date(user.createdAt))}
                   </td>
                   <td className="px-4 py-3">
                     {user.role !== "superadmin" && (

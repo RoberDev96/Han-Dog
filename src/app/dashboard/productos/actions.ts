@@ -23,6 +23,9 @@ export type ProductActionResult =
 export async function saveProduct(
   input: unknown,
 ): Promise<ProductActionResult> {
+  const access = await getAdminActionClient();
+  if (!access.ok) return access;
+
   const parsed = saveProductSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -31,9 +34,6 @@ export async function saveProduct(
         parsed.error.issues[0]?.message ?? "Revisá los datos del producto.",
     };
   }
-
-  const access = await getAdminActionClient();
-  if (!access.ok) return access;
 
   const { id, ...product } = parsed.data;
   let previousImageUrl: string | null = null;
@@ -107,13 +107,13 @@ export async function saveProduct(
 export async function deactivateProduct(
   productId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  const access = await getAdminActionClient();
+  if (!access.ok) return access;
+
   const parsedId = z.string().uuid().safeParse(productId);
   if (!parsedId.success) {
     return { ok: false, error: "El producto seleccionado no es válido." };
   }
-
-  const access = await getAdminActionClient();
-  if (!access.ok) return access;
 
   const { error } = await access.supabase
     .from("products")
@@ -134,6 +134,9 @@ export async function deactivateProduct(
 export async function uploadProductImage(
   file: File,
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const access = await getAdminActionClient();
+  if (!access.ok) return access;
+
   if (!(file instanceof File) || file.size === 0 || file.size > maxImageSize) {
     return {
       ok: false,
@@ -150,9 +153,6 @@ export async function uploadProductImage(
       error: "Usá una imagen JPG, PNG o WebP.",
     };
   }
-
-  const access = await getAdminActionClient();
-  if (!access.ok) return access;
 
   const path = `${randomUUID()}.${extension}`;
   const { error } = await access.supabase.storage

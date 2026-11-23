@@ -13,7 +13,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={
-        <main className="grid min-h-screen place-items-center p-6 text-sm text-[var(--mut)]">
+        <main className="grid min-h-screen place-items-center p-6 text-sm text-(--mut)">
           Cargando dashboard…
         </main>
       }
@@ -44,13 +44,13 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
   if (!adminUser) {
     return (
       <main className="grid min-h-screen place-items-center p-6 text-center">
-        <div className="max-w-md rounded-3xl border border-[var(--line)] bg-[var(--card)] p-8">
+        <div className="max-w-md rounded-3xl border border-(--line) bg-(--card) p-8">
           <h1 className="font-display text-2xl">Sin permisos</h1>
-          <p className="mt-2 text-sm text-[var(--mut)]">
+          <p className="mt-2 text-sm text-(--mut)">
             Tu usuario no tiene un rol habilitado para acceder al dashboard.
           </p>
           <form action={logout} className="mt-5">
-            <button className="rounded-xl bg-[var(--red)] px-4 py-3 font-extrabold text-white">
+            <button type="submit" className="rounded-xl bg-(--red) px-4 py-3 font-extrabold text-white">
               Cerrar sesión
             </button>
           </form>
@@ -60,12 +60,12 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)]">
+    <div className="min-h-screen bg-(--bg)">
       <Sidebar role={adminUser.role} />
       <DashboardSession
         identity={{ email: user.email ?? "", role: adminUser.role }}
       >
-        <div className="md:pl-[260px]">{children}</div>
+        <div className="md:pl-65">{children}</div>
       </DashboardSession>
     </div>
   );

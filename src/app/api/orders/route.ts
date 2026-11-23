@@ -1,5 +1,3 @@
-"use server";
-
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -13,25 +11,39 @@ const createdOrderSchema = z.object({
   phone: z.string(),
 });
 
-export type SubmitOrderResult =
-  { ok: true; id: string } | { ok: false; error: string };
+type SubmitOrderResult =
+  | { ok: true; id: string }
+  | { ok: false; error: string };
 
-export async function submitOrder(input: unknown): Promise<SubmitOrderResult> {
+export async function POST(request: Request) {
+  let input: unknown;
+  try {
+    input = await request.json();
+  } catch {
+    return Response.json(
+      { ok: false, error: "Revisá los datos del pedido." } satisfies SubmitOrderResult,
+      { status: 400 },
+    );
+  }
+
   const parsed = submitOrderSchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Revisá los datos del pedido.",
-    };
+    return Response.json(
+      {
+        ok: false,
+        error: parsed.error.issues[0]?.message ?? "Revisá los datos del pedido.",
+      } satisfies SubmitOrderResult,
+      { status: 400 },
+    );
   }
 
   const orderInput = parsed.data;
   if (!process.env.SUPABASE_SECRET_KEY) {
-    return {
+    return Response.json({
       ok: false,
       error:
-        "Falta configurar SUPABASE_SECRET_KEY en .env.local. Reiniciá el servidor después de agregarla.",
-    };
+        "Falta configurar SUPABASE_SECRET_KEY. Reiniciá el servidor después de agregarla.",
+    } satisfies SubmitOrderResult);
   }
 
   const admin = createAdminClient();
@@ -45,24 +57,24 @@ export async function submitOrder(input: unknown): Promise<SubmitOrderResult> {
       "Could not validate store settings for checkout:",
       settingsError,
     );
-    return {
+    return Response.json({
       ok: false,
       error: "No pudimos validar la disponibilidad de la tienda.",
-    };
+    } satisfies SubmitOrderResult);
   }
   if (!settings.is_open)
-    return {
+    return Response.json({
       ok: false,
       error: "La tienda está cerrada y no puede recibir pedidos.",
-    };
+    } satisfies SubmitOrderResult);
   if (
     (orderInput.paymentMethod === "cash" && !settings.payment_cash) ||
     (orderInput.paymentMethod === "transfer" && !settings.payment_transfer)
   ) {
-    return {
+    return Response.json({
       ok: false,
       error: "Ese método de pago no está disponible. Actualizá el checkout.",
-    };
+    } satisfies SubmitOrderResult);
   }
 
   const productIds = [
@@ -76,10 +88,10 @@ export async function submitOrder(input: unknown): Promise<SubmitOrderResult> {
     .in("id", productIds);
   if (productsError) {
     console.error("Could not validate products for checkout:", productsError);
-    return {
+    return Response.json({
       ok: false,
       error: "No pudimos validar los productos. Intentá nuevamente.",
-    };
+    } satisfies SubmitOrderResult);
   }
 
   const productById = new Map(
@@ -91,15 +103,18 @@ export async function submitOrder(input: unknown): Promise<SubmitOrderResult> {
   for (const item of orderInput.items) {
     const product = productById.get(item.productId);
     if (!product || !product.is_active) {
-      return {
+      return Response.json({
         ok: false,
         error: "Uno de los productos ya no está disponible. Actualizá el menú.",
-      };
+      } satisfies SubmitOrderResult);
     }
 
     const selectedIds = new Set(item.selectedOptionIds);
     if (selectedIds.size !== item.selectedOptionIds.length) {
-      return { ok: false, error: "Hay opciones repetidas en el pedido." };
+      return Response.json({
+        ok: false,
+        error: "Hay opciones repetidas en el pedido.",
+      } satisfies SubmitOrderResult);
     }
 
     const activeGroups = product.option_groups.filter(
@@ -117,10 +132,10 @@ export async function submitOrder(input: unknown): Promise<SubmitOrderResult> {
         })),
     );
     if (selectedOptionItems.length !== selectedIds.size) {
-      return {
+      return Response.json({
         ok: false,
         error: "Una de las opciones seleccionadas ya no está disponible.",
-      };
+      } satisfies SubmitOrderResult);
     }
 
     for (const group of activeGroups) {
@@ -131,10 +146,16 @@ export async function submitOrder(input: unknown): Promise<SubmitOrderResult> {
         ? Math.max(group.min_selections, 1)
         : group.min_selections;
       if (selectedCount < minimum || selectedCount > group.max_selections) {
-        return { ok: false, error: `Revisá las opciones de ${group.name}.` };
+        return Response.json({
+          ok: false,
+          error: `Revisá las opciones de ${group.name}.`,
+        } satisfies SubmitOrderResult);
       }
       if (group.selection_type === "single" && selectedCount > 1) {
-        return { ok: false, error: `Elegí una sola opción de ${group.name}.` };
+        return Response.json({
+          ok: false,
+          error: `Elegí una sola opción de ${group.name}.`,
+        } satisfies SubmitOrderResult);
       }
     }
 
@@ -171,19 +192,19 @@ export async function submitOrder(input: unknown): Promise<SubmitOrderResult> {
   });
   if (error) {
     console.error("Could not create checkout order:", error);
-    return {
+    return Response.json({
       ok: false,
       error: "No pudimos registrar el pedido. Tu carrito sigue intacto.",
-    };
+    } satisfies SubmitOrderResult);
   }
 
   const createdOrder = createdOrderSchema.safeParse(data);
   if (!createdOrder.success) {
-    return {
+    return Response.json({
       ok: false,
       error:
         "El pedido se creó, pero no pudimos recuperar la confirmación. Contactanos con tu teléfono.",
-    };
+    } satisfies SubmitOrderResult);
   }
 
   const cookieStore = await cookies();
@@ -201,5 +222,5 @@ export async function submitOrder(input: unknown): Promise<SubmitOrderResult> {
       path: "/",
     },
   );
-  return { ok: true, id: createdOrder.data.id };
+  return Response.json({ ok: true, id: createdOrder.data.id } satisfies SubmitOrderResult);
 }

@@ -6,6 +6,7 @@ import { requireAdminRole } from "@/lib/supabase/permissions";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { CategoryActions } from "@/components/dashboard/CategoryActions";
+import { DashboardTable } from "@/components/dashboard/DashboardTable";
 
 export const instant = false;
 
@@ -27,49 +28,43 @@ export default async function CategoriesPage() {
           </Link>
         </div>
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-[var(--mut)]">
-                <tr>
-                  <th className="px-4 py-3">Nombre</th>
-                  <th>Slug</th>
-                  <th>Orden</th>
-                  <th>Activa</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {categories.map((category) => (
-                  <tr
-                    key={category.id}
-                    className="border-t border-[var(--line)]"
+          <DashboardTable
+            headers={
+              <>
+                <th className="px-4 py-3">Nombre</th>
+                <th>Slug</th>
+                <th>Orden</th>
+                <th>Activa</th>
+                <th>Acciones</th>
+              </>
+            }
+          >
+            {categories.map((category) => (
+              <tr key={category.id} className="border-t border-[var(--line)]">
+                <td className="px-4 py-3 font-bold">{category.name}</td>
+                <td>{category.slug}</td>
+                <td>{category.sort_order}</td>
+                <td>
+                  <Badge
+                    className={category.is_active ? "" : "bg-[var(--line)]"}
                   >
-                    <td className="px-4 py-3 font-bold">{category.name}</td>
-                    <td>{category.slug}</td>
-                    <td>{category.sort_order}</td>
-                    <td>
-                      <Badge
-                        className={category.is_active ? "" : "bg-[var(--line)]"}
-                      >
-                        {category.is_active ? "Sí" : "No"}
-                      </Badge>
-                    </td>
-                    <td>
-                      <CategoryActions
-                        categoryId={category.id}
-                        isActive={category.is_active}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {categories.length === 0 && (
-              <p className="p-5 text-sm text-[var(--mut)]">
-                No hay categorías visibles para tu rol.
-              </p>
-            )}
-          </div>
+                    {category.is_active ? "Sí" : "No"}
+                  </Badge>
+                </td>
+                <td>
+                  <CategoryActions
+                    categoryId={category.id}
+                    isActive={category.is_active}
+                  />
+                </td>
+              </tr>
+            ))}
+          </DashboardTable>
+          {categories.length === 0 && (
+            <p className="p-5 text-sm text-[var(--mut)]">
+              No hay categorías visibles para tu rol.
+            </p>
+          )}
         </Card>
       </main>
     </>

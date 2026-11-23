@@ -10,6 +10,7 @@ import { formatCurrency } from "@/lib/utils";
 import { orderStatuses } from "@/lib/constants";
 import { z } from "zod";
 import { OrdersRealtime } from "@/components/dashboard/OrdersRealtime";
+import { DashboardTable } from "@/components/dashboard/DashboardTable";
 import { formatDateTime } from "@/lib/utils/format-date";
 
 export const instant = false;
@@ -75,51 +76,43 @@ export default async function OrdersPage({
           </form>
         </div>
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-[var(--mut)]">
-                <tr>
-                  <th className="px-4 py-3">Pedido</th>
-                  <th>Cliente</th>
-                  <th>Fecha y Hora</th>
-                  <th>Items</th>
-                  <th>Total</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((order) => (
-                  <tr key={order.id} className="border-t border-[var(--line)]">
-                    <td className="px-4 py-3 font-bold">
-                      #{String(order.orderNumber).padStart(3, "0")}
-                    </td>
-                    <td>{order.customerName}</td>
-                    <td>
-                      {formatDateTime(order.createdAt, now)}
-                    </td>
-                    <td>
-                      {order.items.reduce(
-                        (sum, item) => sum + item.quantity,
-                        0,
-                      )}
-                    </td>
-                    <td>{formatCurrency(order.total)}</td>
-                    <td>
-                      <OrderStatusSelect
-                        orderId={order.id}
-                        status={order.status}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {orders.length === 0 && (
-              <p className="p-5 text-sm text-[var(--mut)]">
-                No hay pedidos para este filtro.
-              </p>
-            )}
-          </div>
+          <DashboardTable
+            headers={
+              <>
+                <th className="px-4 py-3">Pedido</th>
+                <th>Cliente</th>
+                <th>Fecha y Hora</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Estado</th>
+              </>
+            }
+          >
+            {orders.map((order) => (
+              <tr key={order.id} className="border-t border-[var(--line)]">
+                <td className="px-4 py-3 font-bold">
+                  #{String(order.orderNumber).padStart(3, "0")}
+                </td>
+                <td>{order.customerName}</td>
+                <td>{formatDateTime(order.createdAt, now)}</td>
+                <td>
+                  {order.items.reduce((sum, item) => sum + item.quantity, 0)}
+                </td>
+                <td>{formatCurrency(order.total)}</td>
+                <td>
+                  <OrderStatusSelect
+                    orderId={order.id}
+                    status={order.status}
+                  />
+                </td>
+              </tr>
+            ))}
+          </DashboardTable>
+          {orders.length === 0 && (
+            <p className="p-5 text-sm text-[var(--mut)]">
+              No hay pedidos para este filtro.
+            </p>
+          )}
         </Card>
       </main>
     </>

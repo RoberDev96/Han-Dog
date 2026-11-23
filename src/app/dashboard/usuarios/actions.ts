@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getUserManagementAccess } from "@/lib/supabase/user-management";
+import { getAdminActionClient } from "@/lib/supabase/admin-actions";
 import {
   createManagedUserSchema,
   updateManagedUserSchema,
@@ -15,16 +15,15 @@ export type UserActionResult = { ok: true } | { ok: false; error: string };
 export async function createManagedUser(
   input: unknown,
 ): Promise<UserActionResult> {
-  const parsed = createManagedUserSchema.safeParse(input);
-  if (!parsed.success)
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Revisá los datos.",
-    };
   try {
-    const access = await getUserManagementAccess();
-    if (!access)
-      return { ok: false, error: "No tenés permisos para esta acción." };
+    const access = await getAdminActionClient();
+    if (!access.ok) return access;
+    const parsed = createManagedUserSchema.safeParse(input);
+    if (!parsed.success)
+      return {
+        ok: false,
+        error: parsed.error.issues[0]?.message ?? "Revisá los datos.",
+      };
     const admin = createAdminClient();
     const { data, error } = await admin.auth.admin.createUser({
       email: parsed.data.email,
@@ -78,16 +77,16 @@ export async function createManagedUser(
 export async function updateManagedUser(
   input: unknown,
 ): Promise<UserActionResult> {
-  const parsed = updateManagedUserSchema.safeParse(input);
-  if (!parsed.success)
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Revisá los datos del usuario.",
-    };
   try {
-    const access = await getUserManagementAccess();
-    if (!access)
-      return { ok: false, error: "No tenés permisos para esta acción." };
+    const access = await getAdminActionClient();
+    if (!access.ok) return access;
+    const parsed = updateManagedUserSchema.safeParse(input);
+    if (!parsed.success)
+      return {
+        ok: false,
+        error:
+          parsed.error.issues[0]?.message ?? "Revisá los datos del usuario.",
+      };
     if (access.user.id === parsed.data.userId)
       return {
         ok: false,
@@ -167,12 +166,11 @@ export async function updateManagedUser(
 export async function deleteManagedUser(
   userId: string,
 ): Promise<UserActionResult> {
-  const id = userIdSchema.safeParse(userId);
-  if (!id.success) return { ok: false, error: "Usuario inválido." };
   try {
-    const access = await getUserManagementAccess();
-    if (!access)
-      return { ok: false, error: "No tenés permisos para esta acción." };
+    const access = await getAdminActionClient();
+    if (!access.ok) return access;
+    const id = userIdSchema.safeParse(userId);
+    if (!id.success) return { ok: false, error: "Usuario inválido." };
     const { user } = access;
     if (user.id === id.data)
       return { ok: false, error: "No podés eliminar tu propio usuario." };

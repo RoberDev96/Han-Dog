@@ -26,7 +26,7 @@ export default function DashboardPage({
   return (
     <Suspense
       fallback={
-        <main className="p-6 text-sm text-[var(--mut)]">Cargando resumen…</main>
+        <main className="p-6 text-sm text-(--mut)">Cargando resumen…</main>
       }
     >
       <DashboardContent searchParams={searchParams} />
@@ -122,10 +122,10 @@ async function DashboardContent({
           {stats.map(([label, value, Icon]) => (
             <Card key={label} className="p-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-[var(--mut)]">
+                <span className="text-sm font-bold text-(--mut)">
                   {label}
                 </span>
-                <div className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--yel)]">
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-(--yel)">
                   <Icon size={18} />
                 </div>
               </div>

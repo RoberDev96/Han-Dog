@@ -32,6 +32,74 @@ export default function ReportsPage() {
 async function ReportsContent() {
   await connection();
   await requireAdminRole();
+  const { sales7, sales30, chartDays, topProducts } =
+    await loadReportsData();
+
+  return (
+    <>
+      <Topbar title="Reportes" />
+      <main className="grid gap-5 p-4 md:p-6">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            ["Ventas últimos 7 días", sales7, CalendarDays],
+            ["Ventas últimos 30 días", sales30, DollarSign],
+          ].map(([label, value, Icon]) => {
+            const MetricIcon = Icon as typeof CalendarDays;
+            return (
+              <Card key={label as string} className="p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-[var(--mut)]">
+                    {label as string}
+                  </span>
+                  <MetricIcon size={19} />
+                </div>
+                <strong className="mt-3 block text-2xl">
+                  {formatCurrency(value as number)}
+                </strong>
+              </Card>
+            );
+          })}
+        </div>
+        <Card className="p-4 md:p-5">
+          <h2 className="mb-5 font-display">
+            Ventas diarias · últimos 30 días
+          </h2>
+          <SalesChart days={chartDays} />
+        </Card>
+        <Card className="overflow-hidden">
+          <div className="border-b border-[var(--line)] p-4">
+            <h2 className="font-display">Top 5 de productos más vendidos</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-[var(--mut)]">
+                <tr>
+                  <th className="px-4 py-3">Producto</th>
+                  <th className="py-3">Unidades</th>
+                </tr>
+              </thead>
+              <tbody>
+                {topProducts.map(([name, quantity]) => (
+                  <tr key={name} className="border-t border-[var(--line)]">
+                    <td className="px-4 py-3 font-bold">{name}</td>
+                    <td>{quantity}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!topProducts.length && (
+              <p className="p-4 text-sm text-[var(--mut)]">
+                Todavía no hay ventas en este período.
+              </p>
+            )}
+          </div>
+        </Card>
+      </main>
+    </>
+  );
+}
+
+async function loadReportsData() {
   const supabase = await createClient();
   const now = new Date();
   const todayKey = getDateKeyInTimeZone(now);
@@ -110,66 +178,5 @@ async function ReportsContent() {
   }
   const topProducts = [...products].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
-  return (
-    <>
-      <Topbar title="Reportes" />
-      <main className="grid gap-5 p-4 md:p-6">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[
-            ["Ventas últimos 7 días", sales7, CalendarDays],
-            ["Ventas últimos 30 días", sales30, DollarSign],
-          ].map(([label, value, Icon]) => {
-            const MetricIcon = Icon as typeof CalendarDays;
-            return (
-              <Card key={label as string} className="p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-[var(--mut)]">
-                    {label as string}
-                  </span>
-                  <MetricIcon size={19} />
-                </div>
-                <strong className="mt-3 block text-2xl">
-                  {formatCurrency(value as number)}
-                </strong>
-              </Card>
-            );
-          })}
-        </div>
-        <Card className="p-4 md:p-5">
-          <h2 className="mb-5 font-display">
-            Ventas diarias · últimos 30 días
-          </h2>
-          <SalesChart days={chartDays} />
-        </Card>
-        <Card className="overflow-hidden">
-          <div className="border-b border-[var(--line)] p-4">
-            <h2 className="font-display">Top 5 de productos más vendidos</h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-[var(--mut)]">
-                <tr>
-                  <th className="px-4 py-3">Producto</th>
-                  <th className="py-3">Unidades</th>
-                </tr>
-              </thead>
-              <tbody>
-                {topProducts.map(([name, quantity]) => (
-                  <tr key={name} className="border-t border-[var(--line)]">
-                    <td className="px-4 py-3 font-bold">{name}</td>
-                    <td>{quantity}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!topProducts.length && (
-              <p className="p-4 text-sm text-[var(--mut)]">
-                Todavía no hay ventas en este período.
-              </p>
-            )}
-          </div>
-        </Card>
-      </main>
-    </>
-  );
+  return { sales7, sales30, chartDays, topProducts };
 }

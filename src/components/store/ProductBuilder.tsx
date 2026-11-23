@@ -84,6 +84,7 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
   const selectedDrink = drinks.find((drink) => drink.id === selectedDrinkId);
   const whatsappDigits = whatsapp.replace(/\D/g, "");
   const activeSelection = group ? (selected[group.id] ?? []) : [];
+  const activeSelectionSet = new Set(activeSelection);
   const baseItem = getSelectedItem(product.optionGroups[0], selected);
   const coatingItem = getSelectedItem(product.optionGroups[1], selected);
   const sauceItems = getSelectedItems(product.optionGroups[2], selected);
@@ -193,15 +194,13 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
           </p>
         )}
 
-        <div
-          className="mb-3.5 mt-5 flex gap-1.5"
-          role="list"
+        <ol
+          className="mb-3.5 mt-5 flex list-none gap-1.5 p-0"
           aria-label="Pasos para armar tu corn dog"
         >
           {stepCopy.map((item, index) => (
-            <span
+            <li
               key={item.title}
-              role="listitem"
               aria-current={index === step ? "step" : undefined}
               aria-label={`Paso ${index + 1}: ${item.title}`}
               className={cn(
@@ -210,7 +209,7 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
               )}
             />
           ))}
-        </div>
+        </ol>
 
         <h2 className="m-[4px_0] font-display text-[22px]">
           {stepCopy[step].title}
@@ -243,7 +242,7 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
                   description={optionDescriptions[item.name] ?? ""}
                   price={stepPrice(item)}
                   color={optionColors[item.name] ?? "#e8372c"}
-                  selected={activeSelection.includes(item.id)}
+                  selected={activeSelectionSet.has(item.id)}
                   disabled={!isOpen}
                   onClick={() => chooseOption(item.id)}
                 />

@@ -39,14 +39,12 @@ export const publicOrderSchema = z.object({
     created_at: z.string(),
   }),
   items: z.array(
-    z
-      .object({
-        product_name: z.string(),
-        unit_price: z.number(),
-        quantity: z.number(),
-        options: z.array(z.object({ name: z.string() }).passthrough()),
-        notes: z.string().nullable(),
-      })
-      .passthrough(),
+    z.looseObject({
+      product_name: z.string(),
+      unit_price: z.number(),
+      quantity: z.number(),
+      options: z.array(z.looseObject({ name: z.string() })),
+      notes: z.string().nullable(),
+    }),
   ),
 });

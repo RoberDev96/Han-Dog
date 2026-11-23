@@ -22,7 +22,21 @@ export default async function OrderConfirmation({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const validId = z.string().uuid().safeParse(id);
+  const confirmation = await loadOrderConfirmation(id);
+  return confirmation ? (
+    <OrderConfirmationView
+      order={confirmation.order}
+      transferAlias={confirmation.transferAlias}
+    />
+  ) : (
+    <OrderLookupPage orderId={id} />
+  );
+}
+
+type PublicOrder = z.infer<typeof publicOrderSchema>;
+
+async function loadOrderConfirmation(id: string) {
+  if (!z.string().uuid().safeParse(id).success) return null;
   const cookieStore = await cookies();
   const rawOrderCookie = cookieStore.get("han_last_order")?.value;
   let orderCookie: unknown = null;
@@ -34,54 +48,59 @@ export default async function OrderConfirmation({
     }
   }
   const cookie = orderCookieSchema.safeParse(orderCookie);
+  if (!cookie.success || cookie.data.id !== id) return null;
 
-  let order: z.infer<typeof publicOrderSchema> | null = null;
-  if (validId.success && cookie.success && cookie.data.id === id) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.rpc("get_order_public", {
-      p_order_id: id,
-      p_phone: cookie.data.phone,
-    });
-    if (error)
-      throw new Error(`Could not load order confirmation: ${error.message}`);
-    const parsedOrder = publicOrderSchema.safeParse(data);
-    if (parsedOrder.success) order = parsedOrder.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_order_public", {
+    p_order_id: id,
+    p_phone: cookie.data.phone,
+  });
+  if (error)
+    throw new Error(`Could not load order confirmation: ${error.message}`);
+  const parsedOrder = publicOrderSchema.safeParse(data);
+  if (!parsedOrder.success) return null;
+
+  let transferAlias: string | null = null;
+  if (parsedOrder.data.order.payment_method === "transfer") {
+    const { data: settings, error: settingsError } = await supabase
+      .from("store_settings")
+      .select("payment_transfer_alias")
+      .eq("id", 1)
+      .single();
+    if (settingsError)
+      throw new Error(`Could not load transfer alias: ${settingsError.message}`);
+    transferAlias = settings.payment_transfer_alias;
   }
+  return { order: parsedOrder.data, transferAlias };
+}
 
-  if (!order) {
-    return (
-      <main className="px-4 py-10 text-center">
-        <h1 className="font-display text-3xl">
-          Pedido #{validId.success ? id.slice(0, 8) : "no encontrado"}
-        </h1>
-        <PhoneLookupForm orderId={id} />
-        <Link href="/" className="mt-5 block">
-          <Button variant="secondary" className="w-full">
-            Volver al menú
-          </Button>
-        </Link>
-      </main>
-    );
-  }
+function OrderLookupPage({ orderId }: { orderId: string }) {
+  const validId = z.string().uuid().safeParse(orderId).success;
+  return (
+    <main className="px-4 py-10 text-center">
+      <h1 className="font-display text-3xl">
+        Pedido #{validId ? orderId.slice(0, 8) : "no encontrado"}
+      </h1>
+      <PhoneLookupForm orderId={orderId} />
+      <Link href="/" className="mt-5 block">
+        <Button variant="secondary" className="w-full">
+          Volver al menú
+        </Button>
+      </Link>
+    </main>
+  );
+}
 
+function OrderConfirmationView({
+  order,
+  transferAlias,
+}: {
+  order: PublicOrder;
+  transferAlias: string | null;
+}) {
   const statusLabel =
-    orderStatuses.find((status) => status.value === order.order.status)
-      ?.label ?? order.order.status;
-  const settingsResult =
-    order.order.payment_method === "transfer"
-      ? await (
-          await createClient()
-        )
-          .from("store_settings")
-          .select("payment_transfer_alias")
-          .eq("id", 1)
-          .single()
-      : null;
-  if (settingsResult?.error)
-    throw new Error(
-      `Could not load transfer alias: ${settingsResult.error.message}`,
-    );
-
+    orderStatuses.find((status) => status.value === order.order.status)?.label ??
+    order.order.status;
   return (
     <main className="px-4 py-10 text-center">
       <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-[var(--yel)] text-4xl">
@@ -99,9 +118,9 @@ export default async function OrderConfirmation({
       <section className="mt-8 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 text-left">
         <h2 className="font-display">Tu pedido</h2>
         <div className="mt-3 space-y-3">
-          {order.items.map((item, index) => (
+          {order.items.map((item) => (
             <div
-              key={`${item.product_name}-${index}`}
+              key={JSON.stringify(item)}
               className="flex justify-between gap-3 text-sm"
             >
               <span>
@@ -129,10 +148,9 @@ export default async function OrderConfirmation({
               ? "Efectivo al retirar"
               : "Transferencia"}
           </p>
-          {settingsResult?.data.payment_transfer_alias && (
+          {transferAlias && (
             <p className="mt-1">
-              <strong>Alias:</strong>{" "}
-              {settingsResult.data.payment_transfer_alias}
+              <strong>Alias:</strong> {transferAlias}
             </p>
           )}
           {order.order.notes && (
