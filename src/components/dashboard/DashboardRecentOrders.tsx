@@ -42,11 +42,9 @@ export function DashboardRecentOrders({
       className="mt-6 overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--card)]"
     >
       <div className="border-b border-[var(--line)] p-4">
-        <h2 className="font-display">
-          Últimos {Math.min(visibleLimit, orders.length)} pedidos
-        </h2>
+        <h2 className="font-display">Últimos pedidos</h2>
         <p className="mt-1 text-xs text-[var(--mut)]">
-          Historial: muestra los últimos {visibleLimit} pedidos, aunque sean de
+          Historial: muestra los últimos {orders.length} pedidos, aunque sean de
           días anteriores. Los indicadores superiores corresponden al día de hoy.
         </p>
       </div>
