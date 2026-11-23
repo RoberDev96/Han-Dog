@@ -12,6 +12,34 @@ export function getDateKeyInTimeZone(date: Date, timeZone = STORE_TIME_ZONE) {
   return `${value("year")}-${value("month")}-${value("day")}`;
 }
 
+export function formatOrderDateTime(
+  value: string | Date,
+  now = new Date(),
+  timeZone = STORE_TIME_ZONE,
+) {
+  const date = typeof value === "string" ? new Date(value) : value;
+  const dateKey = getDateKeyInTimeZone(date, timeZone);
+  const todayKey = getDateKeyInTimeZone(now, timeZone);
+  const yesterdayKey = addDaysToDateKey(todayKey, -1);
+  const time = new Intl.DateTimeFormat("es-AR", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+
+  if (dateKey === todayKey) return `Hoy - ${time} hs`;
+  if (dateKey === yesterdayKey) return `Ayer - ${time} hs`;
+
+  const localDate = new Intl.DateTimeFormat("es-AR", {
+    timeZone,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
+  return `${localDate} - ${time} hs`;
+}
+
 export function addDaysToDateKey(dateKey: string, amount: number) {
   const date = new Date(`${dateKey}T12:00:00.000Z`);
   date.setUTCDate(date.getUTCDate() + amount);

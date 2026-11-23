@@ -10,7 +10,7 @@ import { formatCurrency } from "@/lib/utils";
 import { orderStatuses } from "@/lib/constants";
 import { z } from "zod";
 import { OrdersRealtime } from "@/components/dashboard/OrdersRealtime";
-import { STORE_TIME_ZONE } from "@/lib/timezone";
+import { formatDateTime } from "@/lib/utils/format-date";
 
 export const instant = false;
 
@@ -41,6 +41,7 @@ export default async function OrdersPage({
   const { data, error } = await query;
   if (error) throw new Error(`Could not load orders: ${error.message}`);
   const orders = (data as OrderWithItems[]).map(mapDbOrder);
+  const now = new Date();
 
   return (
     <>
@@ -80,7 +81,7 @@ export default async function OrdersPage({
                 <tr>
                   <th className="px-4 py-3">Pedido</th>
                   <th>Cliente</th>
-                  <th>Hora</th>
+                  <th>Fecha y Hora</th>
                   <th>Items</th>
                   <th>Total</th>
                   <th>Estado</th>
@@ -94,11 +95,7 @@ export default async function OrdersPage({
                     </td>
                     <td>{order.customerName}</td>
                     <td>
-                      {new Date(order.createdAt).toLocaleTimeString("es-AR", {
-                        timeZone: STORE_TIME_ZONE,
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {formatDateTime(order.createdAt, now)}
                     </td>
                     <td>
                       {order.items.reduce(
