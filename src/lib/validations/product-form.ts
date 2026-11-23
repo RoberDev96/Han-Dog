@@ -17,6 +17,7 @@ const productImageFileSchema = z
   );
 
 export const productFormSchema = productSchema.extend({
+  id: z.string().uuid().optional(),
   imageFile: productImageFileSchema,
 });
 

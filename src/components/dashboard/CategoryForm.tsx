@@ -19,15 +19,16 @@ export function CategoryForm({ category }: { category?: Category }) {
     type: "error" | "success";
     text: string;
   } | null>(null);
-  const [savedCategoryId, setSavedCategoryId] = useState(category?.id);
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<CategoryValues>({
     resolver: zodResolver(categorySchema),
     defaultValues: category
       ? {
+          id: category.id,
           name: category.name,
           sortOrder: category.sortOrder,
           isActive: category.isActive,
@@ -37,17 +38,18 @@ export function CategoryForm({ category }: { category?: Category }) {
 
   async function submit(values: CategoryValues) {
     setMessage(null);
-    const result = await saveCategory({ ...values, id: savedCategoryId });
+    const result = await saveCategory(values);
     if (!result.ok) {
       setMessage({ type: "error", text: result.error });
       return;
     }
-    setSavedCategoryId(result.id);
+    setValue("id", result.id);
     setMessage({ type: "success", text: "Categoría guardada correctamente." });
   }
 
   return (
     <form onSubmit={handleSubmit(submit)} className="grid gap-4">
+      <input type="hidden" {...register("id")} />
       <Field label="Nombre" error={errors.name?.message}>
         <Input {...register("name")} placeholder="Ej. Perros calientes" />
       </Field>

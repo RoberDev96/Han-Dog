@@ -8,13 +8,16 @@ import {
   checkoutSchema,
   type CheckoutValues,
 } from "@/lib/validations/checkout";
-import { submitOrder } from "@/app/(store)/checkout/actions";
 import { useCart } from "@/stores/cart";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency } from "@/lib/utils";
+
+type SubmitOrderResult =
+  | { ok: true; id: string }
+  | { ok: false; error: string };
 
 export function CheckoutForm({
   transferAlias,
@@ -42,15 +45,47 @@ export function CheckoutForm({
 
   async function submit(values: CheckoutValues) {
     setActionError(null);
-    const result = await submitOrder({
-      ...values,
-      items: items.map((item) => ({
-        productId: item.productId,
-        quantity: item.quantity,
-        selectedOptionIds: item.selectedOptions.map((option) => option.itemId),
-        notes: item.notes,
-      })),
-    });
+    let response: Response;
+    try {
+      response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...values,
+          items: items.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            selectedOptionIds: item.selectedOptions.map(
+              (option) => option.itemId,
+            ),
+            notes: item.notes,
+          })),
+        }),
+      });
+    } catch {
+      setActionError("No pudimos registrar el pedido. Intentá nuevamente.");
+      return;
+    }
+
+    if (!response.ok) {
+      let errorMessage = "No pudimos registrar el pedido. Intentá nuevamente.";
+      try {
+        const failure = (await response.json()) as SubmitOrderResult;
+        if (!failure.ok) errorMessage = failure.error;
+      } catch {
+        // Keep the generic message when the server did not return JSON.
+      }
+      setActionError(errorMessage);
+      return;
+    }
+
+    let result: SubmitOrderResult;
+    try {
+      result = (await response.json()) as SubmitOrderResult;
+    } catch {
+      setActionError("No pudimos registrar el pedido. Intentá nuevamente.");
+      return;
+    }
 
     if (!result.ok) {
       setActionError(result.error);

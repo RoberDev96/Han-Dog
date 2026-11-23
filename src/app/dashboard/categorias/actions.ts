@@ -7,6 +7,9 @@ import { slugify } from "@/lib/utils";
 import { categorySchema } from "@/lib/validations/category";
 
 export async function saveCategory(input: unknown) {
+  const access = await getAdminActionClient();
+  if (!access.ok) return access;
+
   const parsed = categorySchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -20,9 +23,6 @@ export async function saveCategory(input: unknown) {
   if (!slug) {
     return { ok: false as const, error: "El nombre no genera un slug válido." };
   }
-
-  const access = await getAdminActionClient();
-  if (!access.ok) return access;
 
   const { data, error } = await access.supabase.rpc("save_category", {
     payload: {
@@ -51,6 +51,9 @@ export async function saveCategory(input: unknown) {
 }
 
 export async function deactivateCategory(categoryId: string) {
+  const access = await getAdminActionClient();
+  if (!access.ok) return access;
+
   const parsedId = z.string().uuid().safeParse(categoryId);
   if (!parsedId.success) {
     return {
@@ -58,9 +61,6 @@ export async function deactivateCategory(categoryId: string) {
       error: "La categoría seleccionada no es válida.",
     };
   }
-
-  const access = await getAdminActionClient();
-  if (!access.ok) return access;
 
   const { data, error } = await access.supabase.rpc("deactivate_category", {
     p_category_id: parsedId.data,

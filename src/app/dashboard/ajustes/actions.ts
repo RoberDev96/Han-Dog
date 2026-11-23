@@ -5,6 +5,9 @@ import { getAdminActionClient } from "@/lib/supabase/admin-actions";
 import { settingsSchema } from "@/lib/validations/settings";
 
 export async function saveSettings(input: unknown) {
+  const access = await getAdminActionClient();
+  if (!access.ok) return access;
+
   const parsed = settingsSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -12,9 +15,6 @@ export async function saveSettings(input: unknown) {
       error: parsed.error.issues[0]?.message ?? "Revisá los ajustes.",
     };
   }
-
-  const access = await getAdminActionClient();
-  if (!access.ok) return access;
 
   const { error } = await access.supabase
     .from("store_settings")

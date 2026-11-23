@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Search, X } from "lucide-react";
 import { ProductActions } from "@/components/dashboard/ProductActions";
+import { DashboardTable } from "@/components/dashboard/DashboardTable";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -61,19 +62,18 @@ export function ProductsTable({ products }: { products: DashboardProduct[] }) {
           {filteredProducts.length} de {products.length} productos
         </p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="text-[var(--mut)]">
-            <tr>
-              <th className="px-4 py-3">Producto</th>
-              <th>Categoría</th>
-              <th>Precio</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredProducts.map((product) => {
+      <DashboardTable
+        headers={
+          <>
+            <th className="px-4 py-3">Producto</th>
+            <th>Categoría</th>
+            <th>Precio</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </>
+        }
+      >
+        {filteredProducts.map((product) => {
               const imageUrl =
                 resolveProductImageUrl(product.image_url) ??
                 (product.id === storefrontBuilderProductId
@@ -113,19 +113,17 @@ export function ProductsTable({ products }: { products: DashboardProduct[] }) {
                   </td>
                 </tr>
               );
-            })}
-          </tbody>
-        </table>
-        {products.length === 0 ? (
-          <p className="p-5 text-sm text-[var(--mut)]">
-            No hay productos visibles para tu rol.
-          </p>
-        ) : filteredProducts.length === 0 ? (
-          <p className="p-5 text-sm text-[var(--mut)]">
-            No encontramos productos que coincidan con “{search}”.
-          </p>
-        ) : null}
-      </div>
+        })}
+      </DashboardTable>
+      {products.length === 0 ? (
+        <p className="p-5 text-sm text-[var(--mut)]">
+          No hay productos visibles para tu rol.
+        </p>
+      ) : filteredProducts.length === 0 ? (
+        <p className="p-5 text-sm text-[var(--mut)]">
+          No encontramos productos que coincidan con “{search}”.
+        </p>
+      ) : null}
     </Card>
   );
 }

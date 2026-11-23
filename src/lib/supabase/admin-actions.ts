@@ -29,5 +29,5 @@ export async function getAdminActionClient() {
     return { ok: false as const, error: "No tenés permisos para esta acción." };
   }
 
-  return { ok: true as const, supabase };
+  return { ok: true as const, supabase, user };
 }

@@ -1,8 +1,23 @@
 export const STORE_TIME_ZONE = "America/Argentina/Buenos_Aires";
 
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getFormatter(
+  locale: string,
+  timeZone: string,
+  options: Intl.DateTimeFormatOptions,
+) {
+  const key = `${locale}:${timeZone}:${JSON.stringify(options)}`;
+  let formatter = formatterCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { ...options, timeZone });
+    formatterCache.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function getDateKeyInTimeZone(date: Date, timeZone = STORE_TIME_ZONE) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
+  const parts = getFormatter("en-US", timeZone, {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -21,8 +36,7 @@ export function formatOrderDateTime(
   const dateKey = getDateKeyInTimeZone(date, timeZone);
   const todayKey = getDateKeyInTimeZone(now, timeZone);
   const yesterdayKey = addDaysToDateKey(todayKey, -1);
-  const time = new Intl.DateTimeFormat("es-AR", {
-    timeZone,
+  const time = getFormatter("es-AR", timeZone, {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -31,8 +45,7 @@ export function formatOrderDateTime(
   if (dateKey === todayKey) return `Hoy - ${time} hs`;
   if (dateKey === yesterdayKey) return `Ayer - ${time} hs`;
 
-  const localDate = new Intl.DateTimeFormat("es-AR", {
-    timeZone,
+  const localDate = getFormatter("es-AR", timeZone, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -53,8 +66,7 @@ export function startOfDateInTimeZone(
   const [year, month, day] = dateKey.split("-").map(Number);
   const targetUtc = Date.UTC(year, month - 1, day);
   let timestamp = targetUtc;
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone,
+  const formatter = getFormatter("en-US", timeZone, {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

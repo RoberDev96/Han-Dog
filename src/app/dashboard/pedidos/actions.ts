@@ -18,10 +18,6 @@ const updateSchema = z.object({
 });
 
 export async function updateOrderStatus(id: string, status: OrderStatus) {
-  const parsed = updateSchema.safeParse({ id, status });
-  if (!parsed.success)
-    return { ok: false as const, error: "El estado del pedido no es válido." };
-
   const supabase = await createClient();
   const {
     data: { user },
@@ -31,6 +27,10 @@ export async function updateOrderStatus(id: string, status: OrderStatus) {
     return { ok: false as const, error: "No pudimos verificar tu sesión." };
   if (!user)
     return { ok: false as const, error: "Iniciá sesión para continuar." };
+
+  const parsed = updateSchema.safeParse({ id, status });
+  if (!parsed.success)
+    return { ok: false as const, error: "El estado del pedido no es válido." };
 
   const { data, error } = await supabase.rpc("update_order_status", {
     p_order_id: parsed.data.id,

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { lookupOrder } from "@/app/(store)/pedido/[id]/actions";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
@@ -12,6 +11,8 @@ import {
   phoneLookupSchema,
   type PhoneLookupValues,
 } from "@/lib/validations/phone-lookup";
+
+type LookupResult = { ok: true } | { ok: false; error: string };
 
 export function PhoneLookupForm({ orderId }: { orderId: string }) {
   const router = useRouter();
@@ -40,7 +41,26 @@ export function PhoneLookupForm({ orderId }: { orderId: string }) {
     if (cooldown > 0) return;
     clearErrors("phone");
     try {
-      const result = await lookupOrder(orderId, phone);
+      const response = await fetch("/api/orders/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: orderId, phone }),
+      });
+      if (!response.ok) {
+        let errorMessage = "No pudimos consultar el pedido. Intentá nuevamente.";
+        try {
+          const failure = (await response.json()) as LookupResult;
+          if (!failure.ok) errorMessage = failure.error;
+        } catch {
+          // Keep the generic message when the server did not return JSON.
+        }
+        setError("phone", {
+          message: errorMessage,
+        });
+        setCooldown(3);
+        return;
+      }
+      const result = (await response.json()) as LookupResult;
       if (!result.ok) {
         setError("phone", { message: result.error });
         setCooldown(3);

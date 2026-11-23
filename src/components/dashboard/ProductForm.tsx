@@ -2,16 +2,9 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import {
-  useFieldArray,
-  useForm,
-  useWatch,
-  type Control,
-  type UseFormRegister,
-  type UseFormSetValue,
-} from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { productSchema, type ProductValues } from "@/lib/validations/product";
+import { productSchema } from "@/lib/validations/product";
 import {
   productFormSchema,
   type ProductFormValues,
@@ -27,19 +20,11 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/Switch";
 import { Button } from "@/components/ui/Button";
+import { ProductOptionGroups } from "@/components/dashboard/ProductOptionGroups";
 
 type Props = {
   product?: Product;
   categories: Category[];
-};
-
-const emptyGroup = {
-  name: "",
-  selectionType: "multiple" as const,
-  isRequired: false,
-  minSelections: 0,
-  maxSelections: 3,
-  items: [],
 };
 
 export function ProductForm({ product, categories }: Props) {
@@ -48,7 +33,6 @@ export function ProductForm({ product, categories }: Props) {
     text: string;
   } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [savedProductId, setSavedProductId] = useState(product?.id);
   const {
     register,
     handleSubmit,
@@ -60,6 +44,7 @@ export function ProductForm({ product, categories }: Props) {
     defaultValues: product
       ? {
           name: product.name,
+          id: product.id,
           description: product.description ?? "",
           price: product.price,
           categoryId: product.categoryId,
@@ -81,6 +66,7 @@ export function ProductForm({ product, categories }: Props) {
         }
       : {
           name: "",
+          id: undefined,
           description: "",
           price: 0,
           categoryId: categories[0]?.id ?? "",
@@ -91,19 +77,18 @@ export function ProductForm({ product, categories }: Props) {
           imageFile: undefined,
         },
   });
-  const optionGroups = useFieldArray({ control, name: "optionGroups" });
   const imageUrl = useWatch({ control, name: "imageUrl" });
 
   async function submit(values: ProductFormValues) {
     setMessage(null);
     const productValues = productSchema.parse(values);
-    const result = await saveProduct({ ...productValues, id: savedProductId });
+    const result = await saveProduct({ ...productValues, id: values.id });
     if (!result.ok) {
       setMessage({ type: "error", text: result.error });
       return;
     }
 
-    setSavedProductId(result.id);
+    setValue("id", result.id);
     setMessage({
       type: "success",
       text: result.warning ?? "Producto guardado correctamente.",
@@ -136,6 +121,7 @@ export function ProductForm({ product, categories }: Props) {
 
   return (
     <form onSubmit={handleSubmit(submit)} className="grid gap-4 lg:grid-cols-2">
+      <input type="hidden" {...register("id")} />
       <Field label="Nombre" error={errors.name?.message}>
         <Input {...register("name")} />
       </Field>
@@ -206,54 +192,12 @@ export function ProductForm({ product, categories }: Props) {
         Destacado
       </label>
 
-      <section className="grid gap-4 lg:col-span-2">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-xl">Grupos de opciones</h2>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => optionGroups.append({ ...emptyGroup })}
-          >
-            Agregar grupo
-          </Button>
-        </div>
-        {optionGroups.fields.map((group, index) => (
-          <div key={group.id} className="grid gap-1">
-            <OptionGroupFields
-              control={control}
-              register={register}
-              setValue={setValue}
-              index={index}
-              onRemove={() => optionGroups.remove(index)}
-            />
-            {errors.optionGroups?.[index]?.name?.message && (
-              <p role="alert" className="text-xs font-bold text-[var(--red)]">
-                {errors.optionGroups?.[index]?.name?.message}
-              </p>
-            )}
-            {errors.optionGroups?.[index]?.minSelections?.message && (
-              <p role="alert" className="text-xs font-bold text-[var(--red)]">
-                {errors.optionGroups?.[index]?.minSelections?.message}
-              </p>
-            )}
-            {errors.optionGroups?.[index]?.maxSelections?.message && (
-              <p role="alert" className="text-xs font-bold text-[var(--red)]">
-                {errors.optionGroups?.[index]?.maxSelections?.message}
-              </p>
-            )}
-            {errors.optionGroups?.[index]?.items && (
-              <p role="alert" className="text-xs font-bold text-[var(--red)]">
-                Revisá los nombres y precios de las opciones.
-              </p>
-            )}
-          </div>
-        ))}
-        {errors.optionGroups?.message && (
-          <p role="alert" className="text-sm font-bold text-[var(--red)]">
-            {errors.optionGroups.message}
-          </p>
-        )}
-      </section>
+      <ProductOptionGroups
+        control={control}
+        register={register}
+        setValue={setValue}
+        errors={errors}
+      />
 
       {message && (
         <p
@@ -272,127 +216,5 @@ export function ProductForm({ product, categories }: Props) {
         </Button>
       </div>
     </form>
-  );
-}
-
-function OptionGroupFields({
-  control,
-  register,
-  setValue,
-  index,
-  onRemove,
-}: {
-  control: Control<ProductValues>;
-  register: UseFormRegister<ProductValues>;
-  setValue: UseFormSetValue<ProductValues>;
-  index: number;
-  onRemove: () => void;
-}) {
-  const items = useFieldArray({
-    control,
-    name: `optionGroups.${index}.items`,
-  });
-
-  return (
-    <fieldset className="grid gap-3 rounded-2xl border border-[var(--line)] p-4">
-      <div className="flex items-center justify-between gap-3">
-        <legend className="font-extrabold">Grupo {index + 1}</legend>
-        <Button type="button" variant="danger" onClick={onRemove}>
-          Quitar grupo
-        </Button>
-      </div>
-      <Field label="Nombre del grupo">
-        <Input
-          {...register(`optionGroups.${index}.name`)}
-          placeholder="Ej. Salsas"
-        />
-      </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Tipo de selección">
-          <Select
-            {...register(`optionGroups.${index}.selectionType`, {
-              onChange: (event) => {
-                if (event.target.value === "single") {
-                  setValue(`optionGroups.${index}.maxSelections`, 1, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
-                }
-              },
-            })}
-          >
-            <option value="single">Una opción</option>
-            <option value="multiple">Múltiples opciones</option>
-          </Select>
-        </Field>
-        <label className="flex items-center gap-3">
-          <Switch {...register(`optionGroups.${index}.isRequired`)} />
-          Obligatorio
-        </label>
-        <Field label="Mínimo de selecciones">
-          <Input
-            type="number"
-            min="0"
-            max="30"
-            {...register(`optionGroups.${index}.minSelections`, {
-              valueAsNumber: true,
-            })}
-          />
-        </Field>
-        <Field label="Máximo de selecciones">
-          <Input
-            type="number"
-            min="1"
-            max="30"
-            {...register(`optionGroups.${index}.maxSelections`, {
-              valueAsNumber: true,
-            })}
-          />
-        </Field>
-      </div>
-      <div className="grid gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-extrabold">Opciones</h3>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => items.append({ name: "", priceDelta: 0 })}
-          >
-            Agregar opción
-          </Button>
-        </div>
-        {items.fields.map((item, itemIndex) => (
-          <div
-            key={item.id}
-            className="grid items-end gap-2 sm:grid-cols-[1fr_180px_auto]"
-          >
-            <Field label={`Opción ${itemIndex + 1}`}>
-              <Input
-                {...register(`optionGroups.${index}.items.${itemIndex}.name`)}
-                placeholder="Ej. Cheddar"
-              />
-            </Field>
-            <Field label="Adicional">
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                {...register(
-                  `optionGroups.${index}.items.${itemIndex}.priceDelta`,
-                  { valueAsNumber: true },
-                )}
-              />
-            </Field>
-            <Button
-              type="button"
-              variant="danger"
-              onClick={() => items.remove(itemIndex)}
-            >
-              Quitar
-            </Button>
-          </div>
-        ))}
-      </div>
-    </fieldset>
   );
 }
