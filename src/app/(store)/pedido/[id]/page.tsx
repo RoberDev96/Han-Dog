@@ -68,7 +68,9 @@ async function loadOrderConfirmation(id: string) {
       .eq("id", 1)
       .single();
     if (settingsError)
-      throw new Error(`Could not load transfer alias: ${settingsError.message}`);
+      throw new Error(
+        `Could not load transfer alias: ${settingsError.message}`,
+      );
     transferAlias = settings.payment_transfer_alias;
   }
   return { order: parsedOrder.data, transferAlias };
@@ -99,8 +101,8 @@ function OrderConfirmationView({
   transferAlias: string | null;
 }) {
   const statusLabel =
-    orderStatuses.find((status) => status.value === order.order.status)?.label ??
-    order.order.status;
+    orderStatuses.find((status) => status.value === order.order.status)
+      ?.label ?? order.order.status;
   return (
     <main className="px-4 py-10 text-center">
       <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-[var(--yel)] text-4xl">

@@ -12,8 +12,7 @@ const createdOrderSchema = z.object({
 });
 
 type SubmitOrderResult =
-  | { ok: true; id: string }
-  | { ok: false; error: string };
+  { ok: true; id: string } | { ok: false; error: string };
 
 export async function POST(request: Request) {
   let input: unknown;
@@ -21,7 +20,10 @@ export async function POST(request: Request) {
     input = await request.json();
   } catch {
     return Response.json(
-      { ok: false, error: "Revisá los datos del pedido." } satisfies SubmitOrderResult,
+      {
+        ok: false,
+        error: "Revisá los datos del pedido.",
+      } satisfies SubmitOrderResult,
       { status: 400 },
     );
   }
@@ -31,7 +33,8 @@ export async function POST(request: Request) {
     return Response.json(
       {
         ok: false,
-        error: parsed.error.issues[0]?.message ?? "Revisá los datos del pedido.",
+        error:
+          parsed.error.issues[0]?.message ?? "Revisá los datos del pedido.",
       } satisfies SubmitOrderResult,
       { status: 400 },
     );
@@ -222,5 +225,8 @@ export async function POST(request: Request) {
       path: "/",
     },
   );
-  return Response.json({ ok: true, id: createdOrder.data.id } satisfies SubmitOrderResult);
+  return Response.json({
+    ok: true,
+    id: createdOrder.data.id,
+  } satisfies SubmitOrderResult);
 }

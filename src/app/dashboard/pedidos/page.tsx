@@ -100,10 +100,7 @@ export default async function OrdersPage({
                 </td>
                 <td>{formatCurrency(order.total)}</td>
                 <td>
-                  <OrderStatusSelect
-                    orderId={order.id}
-                    status={order.status}
-                  />
+                  <OrderStatusSelect orderId={order.id} status={order.status} />
                 </td>
               </tr>
             ))}

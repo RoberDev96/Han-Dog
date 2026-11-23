@@ -45,7 +45,8 @@ export function DashboardRecentOrders({
         <h2 className="font-display">Últimos pedidos</h2>
         <p className="mt-1 text-xs text-[var(--mut)]">
           Historial: muestra los últimos {orders.length} pedidos, aunque sean de
-          días anteriores. Los indicadores superiores corresponden al día de hoy.
+          días anteriores. Los indicadores superiores corresponden al día de
+          hoy.
         </p>
       </div>
       <div className="overflow-x-auto">

@@ -16,7 +16,10 @@ export async function POST(request: Request) {
     input = await request.json();
   } catch {
     return Response.json(
-      { ok: false, error: "Ingresá un teléfono válido." } satisfies LookupResult,
+      {
+        ok: false,
+        error: "Ingresá un teléfono válido.",
+      } satisfies LookupResult,
       { status: 400 },
     );
   }
@@ -24,7 +27,10 @@ export async function POST(request: Request) {
   const parsed = lookupSchema.safeParse(input);
   if (!parsed.success) {
     return Response.json(
-      { ok: false, error: "Ingresá un teléfono válido." } satisfies LookupResult,
+      {
+        ok: false,
+        error: "Ingresá un teléfono válido.",
+      } satisfies LookupResult,
       { status: 400 },
     );
   }

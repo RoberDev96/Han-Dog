@@ -47,7 +47,8 @@ export function PhoneLookupForm({ orderId }: { orderId: string }) {
         body: JSON.stringify({ id: orderId, phone }),
       });
       if (!response.ok) {
-        let errorMessage = "No pudimos consultar el pedido. Intentá nuevamente.";
+        let errorMessage =
+          "No pudimos consultar el pedido. Intentá nuevamente.";
         try {
           const failure = (await response.json()) as LookupResult;
           if (!failure.ok) errorMessage = failure.error;

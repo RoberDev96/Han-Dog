@@ -50,7 +50,10 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
             Tu usuario no tiene un rol habilitado para acceder al dashboard.
           </p>
           <form action={logout} className="mt-5">
-            <button type="submit" className="rounded-xl bg-(--red) px-4 py-3 font-extrabold text-white">
+            <button
+              type="submit"
+              className="rounded-xl bg-(--red) px-4 py-3 font-extrabold text-white"
+            >
               Cerrar sesión
             </button>
           </form>
