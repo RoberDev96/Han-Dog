@@ -64,7 +64,7 @@ async function DashboardContent({
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
-      .in("status", ["pending", "confirmed"]),
+      .eq("status", "pending"),
     supabase
       .from("orders")
       .select("*, order_items(*)")
