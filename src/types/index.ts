@@ -82,6 +82,7 @@ export type Order = {
   notes?: string;
   pickupAt?: string;
   createdAt: string;
+  order_items: OrderItemRow[];
   items: {
     productName: string;
     unitPrice: number;

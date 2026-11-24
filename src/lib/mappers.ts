@@ -78,6 +78,7 @@ export function mapDbOrder(row: OrderWithItems): Order {
     total: row.total,
     notes: row.notes ?? undefined,
     createdAt: row.created_at,
+    order_items: row.order_items,
     items: row.order_items.map((item) => ({
       productName: item.product_name,
       unitPrice: item.unit_price,
