@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import type { OptionItem, Product } from "@/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import {
@@ -77,6 +77,8 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
   const [step, setStep] = useState(0);
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [selectedDrinkId, setSelectedDrinkId] = useState<string | null>(null);
+  const [isFlying, setIsFlying] = useState(false);
+  const trayRef = useRef<HTMLDivElement>(null);
   const addItem = useCart((state) => state.addItem);
   const cartItems = useCart((state) => state.items);
   const cartTotal = useCart((state) => state.total());
@@ -114,8 +116,83 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
     setSelectedDrinkId((current) => (current === drinkId ? null : drinkId));
   }
 
-  function addToTray() {
-    if (!isOpen || !baseItem || !coatingItem) return;
+  function flyToTray(from: HTMLElement | null, onLand: () => void) {
+    const tray = trayRef.current;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (!from || !tray || reduceMotion) {
+      onLand();
+      return;
+    }
+
+    const start = from.getBoundingClientRect();
+    const end = tray.getBoundingClientRect();
+    const size = 34;
+    const x0 = start.left + start.width / 2 - size / 2;
+    const y0 = start.top;
+    const dx = end.left + end.width / 2 - size / 2 - x0;
+    const dy = end.top + end.height / 2 - size / 2 - y0;
+
+    const fly = document.createElement("div");
+    fly.textContent = "🌭";
+    fly.setAttribute("aria-hidden", "true");
+    fly.style.cssText = [
+      "position:fixed",
+      "z-index:60",
+      `font-size:${size}px`,
+      "line-height:1",
+      "pointer-events:none",
+      `left:${x0}px`,
+      `top:${y0}px`,
+    ].join(";");
+    document.body.appendChild(fly);
+
+    let landed = false;
+    const land = () => {
+      if (landed) return;
+      landed = true;
+      fly.remove();
+      onLand();
+      tray.animate(
+        [
+          { transform: "scale(1)" },
+          { transform: "scale(1.25)", offset: 0.4 },
+          { transform: "scale(1)" },
+        ],
+        { duration: 350, easing: "ease" },
+      );
+    };
+
+    const flight = fly.animate(
+      [
+        { transform: "translate(0, 0) scale(1) rotate(0deg)" },
+        {
+          transform: `translate(${dx}px, ${dy}px) scale(.4) rotate(280deg)`,
+        },
+      ],
+      {
+        duration: 700,
+        easing: "cubic-bezier(.5,-.2,.6,1)",
+        fill: "forwards",
+      },
+    );
+    flight.onfinish = land;
+    flight.oncancel = land;
+  }
+
+  function addToTray(from: HTMLElement | null) {
+    if (!isOpen || !baseItem || !coatingItem || isFlying) return;
+    setIsFlying(true);
+    flyToTray(from, commitToTray);
+  }
+
+  function commitToTray() {
+    if (!baseItem || !coatingItem) {
+      setIsFlying(false);
+      return;
+    }
 
     addItem({
       uid: crypto.randomUUID(),
@@ -144,13 +221,14 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
     setSelected({});
     setSelectedDrinkId(null);
     setStep(0);
+    setIsFlying(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function continueStep() {
+  function continueStep(event: MouseEvent<HTMLButtonElement>) {
     if (!canContinue || !isOpen) return;
     if (isDrinkStep) {
-      addToTray();
+      addToTray(event.currentTarget);
       return;
     }
     setStep((current) => current + 1);
@@ -224,29 +302,29 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
         >
           {isDrinkStep
             ? drinks.map((drink) => (
-                <BuilderOption
-                  key={drink.id}
-                  name={drink.name}
-                  description={optionDescriptions[drink.name] ?? ""}
-                  price={formatCurrency(drink.price)}
-                  color={optionColors[drink.name] ?? "#e8372c"}
-                  selected={selectedDrinkId === drink.id}
-                  disabled={!isOpen}
-                  onClick={() => chooseDrink(drink.id)}
-                />
-              ))
+              <BuilderOption
+                key={drink.id}
+                name={drink.name}
+                description={optionDescriptions[drink.name] ?? ""}
+                price={formatCurrency(drink.price)}
+                color={optionColors[drink.name] ?? "#e8372c"}
+                selected={selectedDrinkId === drink.id}
+                disabled={!isOpen}
+                onClick={() => chooseDrink(drink.id)}
+              />
+            ))
             : stepOptions.map((item) => (
-                <BuilderOption
-                  key={item.id}
-                  name={item.name}
-                  description={optionDescriptions[item.name] ?? ""}
-                  price={stepPrice(item)}
-                  color={optionColors[item.name] ?? "#e8372c"}
-                  selected={activeSelectionSet.has(item.id)}
-                  disabled={!isOpen}
-                  onClick={() => chooseOption(item.id)}
-                />
-              ))}
+              <BuilderOption
+                key={item.id}
+                name={item.name}
+                description={optionDescriptions[item.name] ?? ""}
+                price={stepPrice(item)}
+                color={optionColors[item.name] ?? "#e8372c"}
+                selected={activeSelectionSet.has(item.id)}
+                disabled={!isOpen}
+                onClick={() => chooseOption(item.id)}
+              />
+            ))}
         </div>
 
         <div className="mt-3.5 flex gap-2.5">
@@ -262,7 +340,7 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
           <Button
             type="button"
             className="min-h-12 flex-1 rounded-2xl py-3.75 text-base"
-            disabled={!isOpen || !canContinue}
+            disabled={!isOpen || !canContinue || isFlying}
             onClick={continueStep}
           >
             {isDrinkStep ? "Agregar a la bandeja" : "Siguiente"}
@@ -313,7 +391,10 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
         aria-label="Resumen de la bandeja"
       >
         <div className="flex w-full items-end gap-2.5">
-          <div className="flex w-14 flex-none flex-col items-center drop-shadow-[0_4px_8px_#0004]">
+          <div
+            ref={trayRef}
+            className="flex w-14 flex-none flex-col items-center drop-shadow-[0_4px_8px_#0004] motion-reduce:animate-none"
+          >
             <span className="mb-0.5 min-w-4.5 rounded-full bg-(--red) px-1.5 py-px text-center text-[11px] font-extrabold text-white">
               {dogCount}
             </span>
@@ -367,7 +448,7 @@ function BuilderOption({
       className={cn(
         "flex w-full items-center justify-between gap-2.5 rounded-2xl border-2 border-transparent bg-(--card) px-4 py-3.5 text-left text-(--ink) shadow-[0_2px_8px_#0001] transition-all duration-200 active:scale-[.97] disabled:cursor-not-allowed",
         selected &&
-          "border-(--red) bg-[color-mix(in_srgb,var(--red)_10%,var(--card))]",
+        "border-(--red) bg-[color-mix(in_srgb,var(--red)_10%,var(--card))]",
       )}
     >
       <span

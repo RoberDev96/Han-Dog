@@ -6,11 +6,13 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   checkoutSchema,
+  pickupOptions,
   type CheckoutValues,
 } from "@/lib/validations/checkout";
 import { useCart } from "@/stores/cart";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency } from "@/lib/utils";
@@ -38,7 +40,10 @@ export function CheckoutForm({
     formState: { errors, isSubmitting },
   } = useForm<CheckoutValues>({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: { paymentMethod: paymentCash ? "cash" : "transfer" },
+    defaultValues: {
+      paymentMethod: paymentCash ? "cash" : "transfer",
+      pickupTime: "asap",
+    },
   });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
 
@@ -112,6 +117,15 @@ export function CheckoutForm({
           autoComplete="tel"
           inputMode="tel"
         />
+      </Field>
+      <Field label="Retiro" error={errors.pickupTime?.message}>
+        <Select {...register("pickupTime")}>
+          {pickupOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
       </Field>
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-extrabold">Método de pago</legend>
