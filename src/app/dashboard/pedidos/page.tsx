@@ -1,17 +1,14 @@
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { Topbar } from "@/components/dashboard/Topbar";
-import { OrderStatusSelect } from "@/components/dashboard/OrderStatusSelect";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { createClient } from "@/lib/supabase/server";
 import { mapDbOrder, type OrderWithItems } from "@/lib/mappers";
-import { formatCurrency } from "@/lib/utils";
 import { orderStatuses } from "@/lib/constants";
 import { z } from "zod";
 import { OrdersRealtime } from "@/components/dashboard/OrdersRealtime";
-import { DashboardTable } from "@/components/dashboard/DashboardTable";
-import { formatDateTime } from "@/lib/utils/format-date";
+import { OrdersTable } from "@/components/dashboard/OrdersTable";
 
 export const instant = false;
 
@@ -42,7 +39,6 @@ export default async function OrdersPage({
   const { data, error } = await query;
   if (error) throw new Error(`Could not load orders: ${error.message}`);
   const orders = (data as OrderWithItems[]).map(mapDbOrder);
-  const now = new Date();
 
   return (
     <>
@@ -53,7 +49,7 @@ export default async function OrdersPage({
           <div className="flex gap-2 overflow-x-auto">
             <Link
               href="/dashboard/pedidos"
-              className={`shrink-0 rounded-full px-3 py-2 text-xs font-extrabold ${!status ? "bg-[var(--ink)] text-[var(--bg)]" : "border border-[var(--line)]"}`}
+              className={`shrink-0 rounded-full px-3 py-2 text-xs font-extrabold ${!status ? "bg-(--ink) text-(--bg)" : "border border-(--line)"}`}
             >
               Todos
             </Link>
@@ -61,7 +57,7 @@ export default async function OrdersPage({
               <Link
                 key={item.value}
                 href={`/dashboard/pedidos?status=${item.value}`}
-                className={`shrink-0 rounded-full px-3 py-2 text-xs font-extrabold ${status === item.value ? "bg-[var(--ink)] text-[var(--bg)]" : "border border-[var(--line)]"}`}
+                className={`shrink-0 rounded-full px-3 py-2 text-xs font-extrabold ${status === item.value ? "bg-(--ink) text-(--bg)" : "border border-(--line)"}`}
               >
                 {item.label}
               </Link>
@@ -76,37 +72,9 @@ export default async function OrdersPage({
           </form>
         </div>
         <Card className="overflow-hidden">
-          <DashboardTable
-            headers={
-              <>
-                <th className="px-4 py-3">Pedido</th>
-                <th>Cliente</th>
-                <th>Fecha y Hora</th>
-                <th>Items</th>
-                <th>Total</th>
-                <th>Estado</th>
-              </>
-            }
-          >
-            {orders.map((order) => (
-              <tr key={order.id} className="border-t border-[var(--line)]">
-                <td className="px-4 py-3 font-bold">
-                  #{String(order.orderNumber).padStart(3, "0")}
-                </td>
-                <td>{order.customerName}</td>
-                <td>{formatDateTime(order.createdAt, now)}</td>
-                <td>
-                  {order.items.reduce((sum, item) => sum + item.quantity, 0)}
-                </td>
-                <td>{formatCurrency(order.total)}</td>
-                <td>
-                  <OrderStatusSelect orderId={order.id} status={order.status} />
-                </td>
-              </tr>
-            ))}
-          </DashboardTable>
+          <OrdersTable orders={orders} />
           {orders.length === 0 && (
-            <p className="p-5 text-sm text-[var(--mut)]">
+            <p className="p-5 text-sm text-(--mut)">
               No hay pedidos para este filtro.
             </p>
           )}
