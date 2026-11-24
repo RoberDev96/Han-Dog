@@ -79,6 +79,7 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
   const [selectedDrinkId, setSelectedDrinkId] = useState<string | null>(null);
   const [isFlying, setIsFlying] = useState(false);
   const trayRef = useRef<HTMLDivElement>(null);
+  const animationLockRef = useRef(false);
   const addItem = useCart((state) => state.addItem);
   const cartItems = useCart((state) => state.items);
   const cartTotal = useCart((state) => state.total());
@@ -155,41 +156,65 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
       landed = true;
       fly.remove();
       onLand();
-      tray.animate(
-        [
-          { transform: "scale(1)" },
-          { transform: "scale(1.25)", offset: 0.4 },
-          { transform: "scale(1)" },
-        ],
-        { duration: 350, easing: "ease" },
-      );
+      try {
+        tray.animate(
+          [
+            { transform: "scale(1)" },
+            { transform: "scale(1.25)", offset: 0.4 },
+            { transform: "scale(1)" },
+          ],
+          { duration: 350, easing: "ease" },
+        );
+      } catch {
+        // The cart update is already committed; the pulse is decorative.
+      }
     };
 
-    const flight = fly.animate(
-      [
-        { transform: "translate(0, 0) scale(1) rotate(0deg)" },
+    let flight: Animation;
+    try {
+      flight = fly.animate(
+        [
+          { transform: "translate(0, 0) scale(1) rotate(0deg)" },
+          {
+            transform: `translate(${dx}px, ${dy}px) scale(.4) rotate(280deg)`,
+          },
+        ],
         {
-          transform: `translate(${dx}px, ${dy}px) scale(.4) rotate(280deg)`,
+          duration: 700,
+          easing: "cubic-bezier(.5,-.2,.6,1)",
+          fill: "forwards",
         },
-      ],
-      {
-        duration: 700,
-        easing: "cubic-bezier(.5,-.2,.6,1)",
-        fill: "forwards",
-      },
-    );
+      );
+    } catch {
+      land();
+      return;
+    }
     flight.onfinish = land;
     flight.oncancel = land;
   }
 
   function addToTray(from: HTMLElement | null) {
-    if (!isOpen || !baseItem || !coatingItem || isFlying) return;
+    if (
+      !isOpen ||
+      !baseItem ||
+      !coatingItem ||
+      animationLockRef.current
+    ) {
+      return;
+    }
+
+    animationLockRef.current = true;
     setIsFlying(true);
-    flyToTray(from, commitToTray);
+    commitToTray();
+    flyToTray(from, () => {
+      animationLockRef.current = false;
+      setIsFlying(false);
+    });
   }
 
   function commitToTray() {
     if (!baseItem || !coatingItem) {
+      animationLockRef.current = false;
       setIsFlying(false);
       return;
     }
@@ -221,7 +246,6 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
     setSelected({});
     setSelectedDrinkId(null);
     setStep(0);
-    setIsFlying(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 

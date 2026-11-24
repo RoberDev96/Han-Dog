@@ -254,6 +254,7 @@ export type Database = {
           notes: string | null;
           order_day: string;
           payment_method: Database["public"]["Enums"]["payment_method"];
+          pickup_minutes: number | null;
           status: Database["public"]["Enums"]["order_status"];
           subtotal: number;
           total: number;
@@ -268,6 +269,7 @@ export type Database = {
           notes?: string | null;
           order_day?: string;
           payment_method: Database["public"]["Enums"]["payment_method"];
+          pickup_minutes?: number | null;
           status?: Database["public"]["Enums"]["order_status"];
           subtotal: number;
           total: number;
@@ -282,6 +284,7 @@ export type Database = {
           notes?: string | null;
           order_day?: string;
           payment_method?: Database["public"]["Enums"]["payment_method"];
+          pickup_minutes?: number | null;
           status?: Database["public"]["Enums"]["order_status"];
           subtotal?: number;
           total?: number;

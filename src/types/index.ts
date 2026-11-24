@@ -77,10 +77,10 @@ export type Order = {
   customerPhone: string;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
+  pickupMinutes: number | null;
   subtotal: number;
   total: number;
   notes?: string;
-  pickupAt?: string;
   createdAt: string;
   order_items: OrderItemRow[];
   items: {

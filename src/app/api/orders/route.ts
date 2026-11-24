@@ -191,6 +191,7 @@ export async function POST(request: Request) {
       subtotal,
       total: subtotal,
       items: orderItems,
+      time: orderInput.pickupTime === "asap" ? null : orderInput.pickupTime,
     },
   });
   if (error) {

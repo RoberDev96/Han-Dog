@@ -11,7 +11,7 @@ export default function Home() {
   return (
     <Suspense
       fallback={
-        <main className="grid min-h-[70vh] place-items-center text-sm text-[var(--mut)]">
+        <main className="grid min-h-[70vh] place-items-center text-sm text-(--mut)">
           Cargando menú…
         </main>
       }

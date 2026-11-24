@@ -25,14 +25,14 @@ export function CheckoutClient({
         <Link
           href="/carrito"
           aria-label="Volver al carrito"
-          className="grid h-10 w-10 place-items-center rounded-full border border-[var(--line)]"
+          className="grid h-10 w-10 place-items-center rounded-full border border-(--line)"
         >
           <ArrowLeft size={18} />
         </Link>
         <h1 className="font-display text-2xl">Checkout</h1>
       </header>
       {items.length === 0 ? (
-        <p className="rounded-2xl border border-[var(--line)] p-5 text-[var(--mut)]">
+        <p className="rounded-2xl border border-(--line) p-5 text-(--mut)">
           No hay productos en el carrito.
         </p>
       ) : (
@@ -46,12 +46,12 @@ export function CheckoutClient({
           ) : (
             <p
               role="status"
-              className="rounded-2xl bg-[var(--yel)]/30 p-4 text-sm font-bold"
+              className="rounded-2xl bg-(--yel)/30 p-4 text-sm font-bold"
             >
               La tienda está cerrada y no puede recibir pedidos en este momento.
             </p>
           )}
-          <section className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
+          <section className="mt-6 rounded-2xl border border-(--line) bg-(--card) p-4">
             <h2 className="mb-3 font-display">Resumen</h2>
             <div className="space-y-2">
               {items.map((item) => (
@@ -65,7 +65,7 @@ export function CheckoutClient({
                 </div>
               ))}
             </div>
-            <div className="mt-4 flex justify-between border-t border-[var(--line)] pt-3">
+            <div className="mt-4 flex justify-between border-t border-(--line) pt-3">
               <span className="font-bold">Total</span>
               <strong className="text-xl">{formatCurrency(total)}</strong>
             </div>
