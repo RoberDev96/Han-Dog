@@ -6,11 +6,13 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   checkoutSchema,
+  pickupOptions,
   type CheckoutValues,
 } from "@/lib/validations/checkout";
 import { useCart } from "@/stores/cart";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency } from "@/lib/utils";
@@ -38,7 +40,10 @@ export function CheckoutForm({
     formState: { errors, isSubmitting },
   } = useForm<CheckoutValues>({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: { paymentMethod: paymentCash ? "cash" : "transfer" },
+    defaultValues: {
+      paymentMethod: paymentCash ? "cash" : "transfer",
+      pickupTime: "asap",
+    },
   });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
 
@@ -113,16 +118,25 @@ export function CheckoutForm({
           inputMode="tel"
         />
       </Field>
+      <Field label="Retiro" error={errors.pickupTime?.message}>
+        <Select {...register("pickupTime")}>
+          {pickupOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-extrabold">Método de pago</legend>
         {paymentCash && (
-          <label className="flex items-center gap-2 rounded-xl border border-[var(--line)] p-3">
+          <label className="flex items-center gap-2 rounded-xl border border-(--line) p-3">
             <input type="radio" value="cash" {...register("paymentMethod")} />
             Efectivo
           </label>
         )}
         {paymentTransfer && (
-          <label className="flex items-center gap-2 rounded-xl border border-[var(--line)] p-3">
+          <label className="flex items-center gap-2 rounded-xl border border-(--line) p-3">
             <input
               type="radio"
               value="transfer"
@@ -132,18 +146,18 @@ export function CheckoutForm({
           </label>
         )}
         {!paymentCash && !paymentTransfer && (
-          <p className="text-sm text-[var(--red)]">
+          <p className="text-sm text-(--red)">
             La tienda no tiene métodos de pago disponibles.
           </p>
         )}
         {errors.paymentMethod && (
-          <p className="text-xs font-bold text-[var(--red)]">
+          <p className="text-xs font-bold text-(--red)">
             {errors.paymentMethod.message}
           </p>
         )}
       </fieldset>
       {paymentMethod === "transfer" && transferAlias && (
-        <p className="rounded-xl bg-[var(--yel)]/30 p-3 text-sm">
+        <p className="rounded-xl bg-(--yel)/30 p-3 text-sm">
           Alias para transferir: <strong>{transferAlias}</strong>
         </p>
       )}
@@ -156,7 +170,7 @@ export function CheckoutForm({
       {actionError && (
         <p
           role="alert"
-          className="rounded-xl bg-[var(--red)]/10 p-3 text-sm font-bold text-[var(--red)]"
+          className="rounded-xl bg-(--red)/10 p-3 text-sm font-bold text-(--red)"
         >
           {actionError}
         </p>

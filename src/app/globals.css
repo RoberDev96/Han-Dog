@@ -87,6 +87,7 @@ select {
     stroke-dasharray: 120;
     stroke-dashoffset: 120;
   }
+
   to {
     stroke-dasharray: 120;
     stroke-dashoffset: 0;

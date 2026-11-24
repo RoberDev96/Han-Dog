@@ -74,6 +74,7 @@ export function mapDbOrder(row: OrderWithItems): Order {
     customerPhone: row.customer_phone,
     status: row.status,
     paymentMethod: row.payment_method,
+    pickupMinutes: row.pickup_minutes,
     subtotal: row.subtotal,
     total: row.total,
     notes: row.notes ?? undefined,

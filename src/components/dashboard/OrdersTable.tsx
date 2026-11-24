@@ -30,6 +30,7 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
               <th className="px-4 py-3">Pedido</th>
               <th>Cliente</th>
               <th>Fecha y Hora</th>
+              <th>Retiro</th>
               <th>Items</th>
               <th>Total</th>
               <th>Estado</th>
@@ -44,6 +45,13 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
                 </td>
                 <td>{order.customerName}</td>
                 <td>{formatDateTime(order.createdAt)}</td>
+                <td>
+                  {order.pickupMinutes === undefined
+                    ? "Sin dato"
+                    : order.pickupMinutes === null
+                      ? "Lo antes posible"
+                      : `En ${order.pickupMinutes} min`}
+                </td>
                 <td>
                   {order.items.reduce((sum, item) => sum + item.quantity, 0)}
                 </td>

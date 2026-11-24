@@ -32,7 +32,9 @@ export default async function OrdersPage({
   const supabase = await createClient();
   let query = supabase
     .from("orders")
-    .select("*, order_items(*)")
+    .select(
+      "id, order_day, daily_number, customer_name, customer_phone, status, payment_method, pickup_minutes, subtotal, total, notes, created_at, updated_at, order_items(*)",
+    )
     .order("created_at", { ascending: false })
     .limit(50);
   if (status) query = query.eq("status", status);
