@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { submitOrderSchema } from "@/lib/validations/order";
+import { pickupOptions } from "@/lib/validations/checkout";
 import type { Json } from "@/types/database";
 
 const createdOrderSchema = z.object({
@@ -182,12 +183,19 @@ export async function POST(request: Request) {
     });
   }
 
+  const pickupLabel =
+    pickupOptions.find((option) => option.value === orderInput.pickupTime)
+      ?.label ?? "Lo antes posible";
+  const orderNotes = [`Retiro: ${pickupLabel}`, orderInput.notes?.trim()]
+    .filter(Boolean)
+    .join(" · ");
+
   const { data, error } = await admin.rpc("create_order", {
     payload: {
       customerName: orderInput.customerName.trim(),
       customerPhone: orderInput.customerPhone.trim(),
       paymentMethod: orderInput.paymentMethod,
-      notes: orderInput.notes?.trim() ?? "",
+      notes: orderNotes,
       subtotal,
       total: subtotal,
       items: orderItems,

@@ -12,6 +12,7 @@ import { useCart } from "@/stores/cart";
 import { Button } from "@/components/ui/Button";
 import { CartSheet } from "@/components/store/CartSheet";
 import { MapPin, MessageCircle } from "lucide-react";
+import { HanDogLogo } from "@/components/store/HanDogLogo";
 import {
   buildSelectedOptions,
   calculateProductPrice,
@@ -78,7 +79,8 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [selectedDrinkId, setSelectedDrinkId] = useState<string | null>(null);
   const [isFlying, setIsFlying] = useState(false);
-  const trayRef = useRef<HTMLDivElement>(null);
+  const trayRef = useRef<HTMLButtonElement>(null);
+  const dogRef = useRef<HTMLDivElement>(null);
   const animationLockRef = useRef(false);
   const addItem = useCart((state) => state.addItem);
   const cartItems = useCart((state) => state.items);
@@ -132,7 +134,7 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
     const end = tray.getBoundingClientRect();
     const size = 34;
     const x0 = start.left + start.width / 2 - size / 2;
-    const y0 = start.top;
+    const y0 = start.top + start.height / 2 - size / 2;
     const dx = end.left + end.width / 2 - size / 2 - x0;
     const dy = end.top + end.height / 2 - size / 2 - y0;
 
@@ -252,7 +254,9 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
   function continueStep(event: MouseEvent<HTMLButtonElement>) {
     if (!canContinue || !isOpen) return;
     if (isDrinkStep) {
-      addToTray(event.currentTarget);
+      const dog = dogRef.current;
+      const dogVisible = dog ? dog.getBoundingClientRect().bottom > 0 : false;
+      addToTray(dogVisible && dog ? dog : event.currentTarget);
       return;
     }
     setStep((current) => current + 1);
@@ -274,6 +278,11 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
           backgroundPosition: "center, center 48%",
         }}
       >
+        <div className="absolute inset-x-0 top-5 px-5">
+          <div className="mx-auto w-full max-w-148">
+            <HanDogLogo />
+          </div>
+        </div>
         <div className="mx-auto w-full max-w-148">
           <span className="mb-3 inline-block rounded-full bg-(--yel) px-2.5 py-1.5 text-[10px] font-black tracking-[0.08em] text-[#1a1210]">
             PICK-UP · SIN FILA
@@ -296,29 +305,48 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
           </p>
         )}
 
-        <ol
-          className="mb-3.5 mt-5 flex list-none gap-1.5 p-0"
-          aria-label="Pasos para armar tu corn dog"
-        >
-          {stepCopy.map((item, index) => (
-            <li
-              key={item.title}
-              aria-current={index === step ? "step" : undefined}
-              aria-label={`Paso ${index + 1}: ${item.title}`}
-              className={cn(
-                "h-1.5 flex-1 rounded-full bg-(--line) transition-colors duration-400 motion-reduce:transition-none",
-                index <= step && "bg-(--red)",
-              )}
+        <div className="mb-3.5 mt-5 flex items-center gap-3.5">
+          <div className="min-w-0 flex-1">
+            <ol
+              className="mb-3 flex list-none gap-1.5 p-0"
+              aria-label="Pasos para armar tu corn dog"
+            >
+              {stepCopy.map((item, index) => (
+                <li
+                  key={item.title}
+                  aria-current={index === step ? "step" : undefined}
+                  aria-label={`Paso ${index + 1}: ${item.title}`}
+                  className={cn(
+                    "h-1.5 flex-1 rounded-full bg-(--line) transition-colors duration-400 motion-reduce:transition-none",
+                    index <= step && "bg-(--red)",
+                  )}
+                />
+              ))}
+            </ol>
+            <h2 className="m-[4px_0] font-display text-[22px]">
+              {stepCopy[step].title}
+            </h2>
+            <p className="m-0 font-bold text-(--mut)">
+              {stepCopy[step].description}
+            </p>
+          </div>
+          <div
+            ref={dogRef}
+            className="flex min-w-22 flex-none flex-col items-center rounded-2xl bg-(--card) px-2.5 py-2 shadow-[0_2px_8px_#0001]"
+          >
+            <span className="mb-0.5 min-w-4.5 rounded-full bg-(--red) px-1.5 py-px text-center text-[11px] font-extrabold text-white">
+              {dogCount}
+            </span>
+            <CornDogIllustration
+              base={baseItem}
+              coating={coatingItem}
+              sauces={sauceItems}
             />
-          ))}
-        </ol>
-
-        <h2 className="m-[4px_0] font-display text-[22px]">
-          {stepCopy[step].title}
-        </h2>
-        <p className="mb-3 mt-0 font-bold text-(--mut)">
-          {stepCopy[step].description}
-        </p>
+            <strong className="mt-1 font-display text-[13px] font-normal">
+              {formatCurrency(previewTotal)}
+            </strong>
+          </div>
+        </div>
 
         <div
           key={step}
@@ -367,7 +395,7 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
             disabled={!isOpen || !canContinue || isFlying}
             onClick={continueStep}
           >
-            {isDrinkStep ? "Agregar a la bandeja" : "Siguiente"}
+            {isDrinkStep ? "Crear pedido" : "Siguiente"}
           </Button>
         </div>
 
@@ -414,26 +442,11 @@ export function ProductBuilder({ product, drinks, isOpen, whatsapp }: Props) {
         className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-end gap-2.5 px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom,0px))] text-(--ink)"
         aria-label="Resumen de la bandeja"
       >
-        <div className="flex w-full items-end gap-2.5">
-          <div
-            ref={trayRef}
-            className="flex w-14 flex-none flex-col items-center drop-shadow-[0_4px_8px_#0004] motion-reduce:animate-none"
-          >
-            <span className="mb-0.5 min-w-4.5 rounded-full bg-(--red) px-1.5 py-px text-center text-[11px] font-extrabold text-white">
-              {dogCount}
-            </span>
-            <CornDogIllustration
-              base={baseItem}
-              coating={coatingItem}
-              sauces={sauceItems}
-            />
-          </div>
-          <strong className="flex-1 pb-2 font-display text-[15px] font-normal [text-shadow:0_0_8px_var(--bg),0_0_3px_var(--bg)]">
-            {formatCurrency(previewTotal)}
-          </strong>
+        <div className="flex w-full items-end">
           <button
+            ref={trayRef}
             type="button"
-            className="pointer-events-auto ml-auto flex-none cursor-pointer rounded-2xl bg-(--yel) px-4.5 py-3 text-base font-extrabold text-[#1a1210] active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-40"
+            className="pointer-events-auto ml-auto flex-none cursor-pointer rounded-2xl bg-(--yel) px-4.5 py-3 text-base font-extrabold text-[#1a1210] shadow-[0_4px_8px_#0004] active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-40"
             disabled={cartItems.length === 0}
             onClick={() => setCartOpen(true)}
           >

@@ -175,6 +175,9 @@ export function CheckoutForm({
           {actionError}
         </p>
       )}
+      <p className="text-center text-sm font-bold text-[var(--mut)]">
+        Te avisaremos cuando tu pedido esté listo para retirar.
+      </p>
       <Button
         type="submit"
         className="w-full"
